@@ -1,0 +1,17 @@
+services:
+  nikolaus:
+    build: .
+    container_name: nikolaus-fahrplan
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      # Passwort für den Zugang (Benutzername beliebig). Leer lassen = kein Passwort.
+      APP_PASSWORD: ""
+      # Kontakt für die OpenStreetMap-Adresssuche (empfohlen laut Nominatim-Richtlinie)
+      NOMINATIM_CONTACT: ""
+    volumes:
+      - nikolaus-data:/data
+
+volumes:
+  nikolaus-data:

@@ -1,0 +1,109 @@
+// Nikolaus-Fahrplan: kleiner Server mit SQLite-Datenbank, ohne externe Abhängigkeiten.
+'use strict';
+const http = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const { DatabaseSync } = require('node:sqlite');
+
+const PORT = +process.env.PORT || 3000;
+const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
+const PASSWORD = process.env.APP_PASSWORD || '';
+const NOMINATIM = (process.env.NOMINATIM_URL || 'https://nominatim.openstreetmap.org').replace(/\/$/, '');
+const CONTACT = process.env.NOMINATIM_CONTACT || '';
+const PUBLIC = path.join(__dirname, 'public');
+
+fs.mkdirSync(DATA_DIR, { recursive: true });
+let db;
+try { db = new DatabaseSync(path.join(DATA_DIR, 'nikolaus.db')); }
+catch (e) { console.error(`Datenbank in ${DATA_DIR} kann nicht geöffnet werden. Ist der Ordner beschreibbar (Benutzer node, UID 1000)?`); throw e; }
+db.exec(`PRAGMA journal_mode=WAL;
+CREATE TABLE IF NOT EXISTS tours (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, date TEXT, data TEXT NOT NULL, created INTEGER NOT NULL, updated INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS geocache (q TEXT PRIMARY KEY, result TEXT, at INTEGER NOT NULL);`);
+
+const send = (res, code, body, type = 'application/json; charset=utf-8') => {
+  res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+  res.end(type.startsWith('application/json') ? JSON.stringify(body) : body);
+};
+const readBody = req => new Promise((ok, fail) => {
+  let n = 0; const chunks = [];
+  req.on('data', c => { n += c.length; if (n > 5e6) { fail(new Error('too large')); req.destroy(); } else chunks.push(c); });
+  req.on('end', () => { try { ok(chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : {}); } catch (e) { fail(e); } });
+});
+const summary = r => { let fams = 0, kids = 0, teams = 0; try { const d = JSON.parse(r.data); fams = d.fams?.length || 0; kids = (d.fams || []).reduce((a, f) => a + (+f.kids || 0), 0); teams = d.teams?.length || 0; } catch {} return { id: r.id, name: r.name, date: r.date, created: r.created, updated: r.updated, fams, kids, teams }; };
+
+function authorized(req) {
+  if (!PASSWORD) return true;
+  const m = /^Basic (.+)$/.exec(req.headers.authorization || '');
+  if (!m) return false;
+  const pw = Buffer.from(m[1], 'base64').toString('utf8').split(':').slice(1).join(':');
+  const a = crypto.createHash('sha256').update(pw).digest(), b = crypto.createHash('sha256').update(PASSWORD).digest();
+  return crypto.timingSafeEqual(a, b);
+}
+
+// Nominatim allows at most one request per second: queue them, cache every answer.
+let geoChain = Promise.resolve(), lastGeo = 0;
+function geocode(q) {
+  const key = q.trim().toLowerCase();
+  const hit = db.prepare('SELECT result, at FROM geocache WHERE q = ?').get(key);
+  if (hit && (hit.result !== 'null' || Date.now() - hit.at < 7 * 864e5)) return Promise.resolve(JSON.parse(hit.result));
+  const job = geoChain.then(async () => {
+    const wait = lastGeo + 1100 - Date.now(); if (wait > 0) await new Promise(r => setTimeout(r, wait));
+    lastGeo = Date.now();
+    const url = `${NOMINATIM}/search?format=jsonv2&addressdetails=1&limit=1&accept-language=de&q=${encodeURIComponent(q)}`;
+    const r = await fetch(url, { headers: { 'User-Agent': `nikolaus-fahrplan/1.0${CONTACT ? ' (' + CONTACT + ')' : ''}` } });
+    if (!r.ok) throw new Error('nominatim ' + r.status);
+    const h = (await r.json())[0];
+    const out = h ? { ll: [+(+h.lat).toFixed(6), +(+h.lon).toFixed(6)], q: h.address?.house_number ? 'ok' : 'street', road: h.address?.road || h.address?.pedestrian || '' } : null;
+    db.prepare('INSERT OR REPLACE INTO geocache (q, result, at) VALUES (?, ?, ?)').run(key, JSON.stringify(out), Date.now());
+    return out;
+  });
+  geoChain = job.catch(() => {});
+  return job;
+}
+
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon' };
+
+const server = http.createServer(async (req, res) => {
+  if (req.url === '/api/health') return send(res, 200, { ok: true });
+  if (!authorized(req)) { res.writeHead(401, { 'WWW-Authenticate': 'Basic realm="Nikolaus-Fahrplan", charset="UTF-8"' }); return res.end('Passwort erforderlich'); }
+  const url = new URL(req.url, 'http://x');
+  const p = url.pathname;
+  try {
+    if (p === '/api/tours' && req.method === 'GET')
+      return send(res, 200, db.prepare('SELECT * FROM tours ORDER BY updated DESC').all().map(summary));
+    if (p === '/api/tours' && req.method === 'POST') {
+      const b = await readBody(req); const now = Date.now();
+      const r = db.prepare('INSERT INTO tours (name, date, data, created, updated) VALUES (?, ?, ?, ?, ?)')
+        .run(String(b.name || 'Neue Tour').slice(0, 120), String(b.date || '').slice(0, 20), JSON.stringify(b.data || {}), now, now);
+      return send(res, 201, { id: Number(r.lastInsertRowid) });
+    }
+    const m = /^\/api\/tours\/(\d+)$/.exec(p);
+    if (m) {
+      const id = +m[1];
+      if (req.method === 'GET') { const r = db.prepare('SELECT * FROM tours WHERE id = ?').get(id); return r ? send(res, 200, { ...summary(r), data: JSON.parse(r.data) }) : send(res, 404, { error: 'not found' }); }
+      if (req.method === 'PUT') {
+        const b = await readBody(req);
+        const r = db.prepare('UPDATE tours SET name = COALESCE(?, name), date = COALESCE(?, date), data = COALESCE(?, data), updated = ? WHERE id = ?')
+          .run(b.name != null ? String(b.name).slice(0, 120) : null, b.date != null ? String(b.date).slice(0, 20) : null, b.data ? JSON.stringify(b.data) : null, Date.now(), id);
+        return r.changes ? send(res, 200, { ok: true }) : send(res, 404, { error: 'not found' });
+      }
+      if (req.method === 'DELETE') { db.prepare('DELETE FROM tours WHERE id = ?').run(id); return send(res, 200, { ok: true }); }
+    }
+    if (p === '/api/geocode') {
+      const q = String(url.searchParams.get('q') || '').slice(0, 300);
+      if (!q.trim()) return send(res, 400, { error: 'q fehlt' });
+      return send(res, 200, { result: await geocode(q) });
+    }
+    if (p.startsWith('/api/')) return send(res, 404, { error: 'not found' });
+    if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, { error: 'method' });
+    const file = path.join(PUBLIC, path.normalize(p === '/' ? '/index.html' : decodeURIComponent(p)));
+    if (!file.startsWith(PUBLIC + path.sep)) return send(res, 403, 'Forbidden', 'text/plain');
+    fs.readFile(file, (err, buf) => err ? send(res, 404, 'Nicht gefunden', 'text/plain') : send(res, 200, buf, MIME[path.extname(file)] || 'application/octet-stream'));
+  } catch (e) {
+    console.error(e);
+    send(res, 500, { error: 'Serverfehler' });
+  }
+});
+server.listen(PORT, () => console.log(`Nikolaus-Fahrplan läuft auf Port ${PORT}${PASSWORD ? ' (mit Passwort)' : ''}`));
+process.on('SIGTERM', () => server.close(() => { db.close(); process.exit(0); }));

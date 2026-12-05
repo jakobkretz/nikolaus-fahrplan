@@ -1,1 +1,76 @@
-# nikolaus-fahrplan
+# Nikolaus-Fahrplan
+
+Ein kleiner Routenplaner für Nikolaus-Besuche im Ort: Zweierteams (Nikolaus und Knecht Ruprecht) anlegen, Anmeldungen der Familien eintragen, und die App verteilt die Familien auf die Teams und plant für jedes Team eine Route mit Uhrzeiten.
+
+## Was die App kann
+
+- **Teams:** beliebig viele Teams mit Besetzung, Startadresse und Startzeit (Standard 17:00).
+- **Anmeldungen:** Familie, Adresse, Anzahl Kinder, Wunschzeit, Notiz. Einzeln eintragen oder eine Liste aus Excel einfügen. Adressen werden über OpenStreetMap gesucht; was nicht gefunden wird, setzt man per Klick auf der Karte.
+- **Planung:**
+  - Familien in derselben Straße bzw. nah beieinander kommen ins selbe Team und werden direkt nacheinander besucht. Niemand fährt zweimal in dieselbe Straße.
+  - Die Teams werden gleichmäßig ausgelastet, wahlweise nach Gesamtzeit, Familien oder Kindern.
+  - Wunschzeiten werden berücksichtigt, wo es passt (locker, normal oder streng einstellbar).
+  - Zeiten pro Halt: Besuchsdauer (Standard 15 Min.) plus Vorbereitung, die mit der Zahl der Kinder wächst (Standard 3 Min. + 1 Min. je Kind). Alles einstellbar.
+  - Familien aus dem Vorjahr bekommen möglichst wieder dasselbe Team, damit der Nikolaus jedes Jahr gleich aussieht. Klappt das nicht, wird es deutlich angezeigt.
+  - Karte, Uhrzeiten, Link zu Google Maps fürs Navi, Familien per Auswahl in ein anderes Team schieben.
+- **Ausdruck und Export:** pro Team ein Blatt (oder PDF über den Druckdialog) mit allen Namen, Uhrzeiten, Kindern, Notizen und einer Abhak-Spalte; Excel-Export (CSV) aller Routen.
+- **Touren-Archiv:** jede Tour (z. B. „Nikolaus 2027“) wird in einer SQLite-Datenbank gespeichert. Eine neue Tour kann Teams, Einstellungen und Familien der letzten übernehmen.
+
+## Starten mit Docker
+
+```bash
+git clone https://github.com/<dein-account>/nikolaus-fahrplan.git
+cd nikolaus-fahrplan
+docker compose up -d --build
+```
+
+Danach läuft die App auf http://localhost:3000. Die Datenbank liegt im Docker-Volume `nikolaus-data` und bleibt bei Updates erhalten.
+
+Ohne Compose:
+
+```bash
+docker build -t nikolaus-fahrplan .
+docker run -d -p 3000:3000 -v nikolaus-data:/data -e APP_PASSWORD=geheim nikolaus-fahrplan
+```
+
+Ohne Docker (Node.js 22.13 oder neuer, keine weiteren Pakete nötig):
+
+```bash
+npm start
+```
+
+## Einstellungen (Umgebungsvariablen)
+
+| Variable | Bedeutung | Standard |
+|---|---|---|
+| `APP_PASSWORD` | Passwort für den Zugang (Benutzername beliebig). Leer = kein Passwort. | leer |
+| `PORT` | Port des Servers | `3000` |
+| `DATA_DIR` | Ordner für die Datenbank | `/data` |
+| `NOMINATIM_CONTACT` | E-Mail oder URL, die bei der Adresssuche mitgeschickt wird (wünscht sich OpenStreetMap) | leer |
+| `NOMINATIM_URL` | Eigener Nominatim-Server statt des öffentlichen | `https://nominatim.openstreetmap.org` |
+
+## Datenschutz
+
+In der Datenbank stehen Namen und Adressen von Familien mit Kindern. Bitte:
+
+- immer ein `APP_PASSWORD` setzen, wenn die App aus dem Internet erreichbar ist, und sie nur über HTTPS anbieten (z. B. hinter einem Reverse Proxy wie Caddy oder Traefik);
+- alte Touren löschen, wenn sie nicht mehr gebraucht werden;
+- Adressen werden zur Suche an OpenStreetMap (Nominatim) geschickt, Namen nicht. Die Ergebnisse werden lokal zwischengespeichert, damit jede Adresse nur einmal angefragt wird.
+
+## Daten sichern
+
+Die ganze Datenbank ist eine Datei: `nikolaus.db` im Volume. Sichern z. B. mit
+
+```bash
+docker cp nikolaus-fahrplan:/data/nikolaus.db ./nikolaus-backup.db
+```
+
+## Technik
+
+- `server.js`: Node.js-Server ohne Abhängigkeiten, SQLite über das eingebaute `node:sqlite`, Adresssuche über Nominatim mit Cache und höchstens einer Anfrage pro Sekunde.
+- `public/index.html`: die komplette Oberfläche in einer Datei; Karte mit [Leaflet](https://leafletjs.com) (liegt unter `public/vendor`).
+- Kartendaten © OpenStreetMap-Mitwirkende.
+
+## Lizenz
+
+MIT
