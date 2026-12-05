@@ -19,7 +19,7 @@ Ein kleiner Routenplaner für Nikolaus-Besuche im Ort: Zweierteams (Nikolaus und
 ## Starten mit Docker
 
 ```bash
-git clone https://github.com/<dein-account>/nikolaus-fahrplan.git
+git clone https://github.com/jakobkretz/nikolaus-fahrplan.git
 cd nikolaus-fahrplan
 docker compose up -d --build
 ```
