@@ -9,7 +9,8 @@ Ein kleiner Routenplaner für Nikolaus-Besuche im Ort: Zweierteams (Nikolaus und
 - **Planung:**
   - Familien in derselben Straße bzw. nah beieinander kommen ins selbe Team und werden direkt nacheinander besucht. Niemand fährt zweimal in dieselbe Straße.
   - Die Teams werden gleichmäßig ausgelastet, wahlweise nach Gesamtzeit, Familien oder Kindern.
-  - Wunschzeiten werden berücksichtigt, wo es passt (locker, normal oder streng einstellbar).
+  - Wunschzeiten werden berücksichtigt, wo es passt (locker, normal oder streng einstellbar). Möglich sind z. B. `17:30`, `vor 18`, `ab 18:30` oder `17:30-18:30`. Mit dem Haken „Pflicht“ wird eine Zeit verbindlich: das Team wartet notfalls, und wenn sie nicht zu schaffen ist, zeigt die Planung eine Warnung.
+  - Familien lassen sich fest einem Team zuordnen.
   - Zeiten pro Halt: Besuchsdauer (Standard 15 Min.) plus Vorbereitung, die mit der Zahl der Kinder wächst (Standard 3 Min. + 1 Min. je Kind). Alles einstellbar.
   - Familien aus dem Vorjahr bekommen möglichst wieder dasselbe Team, damit der Nikolaus jedes Jahr gleich aussieht. Klappt das nicht, wird es deutlich angezeigt.
   - Karte, Uhrzeiten, Familien per Auswahl in ein anderes Team schieben, Kartenpunkte per Ziehen korrigieren.
@@ -60,7 +61,9 @@ In der Datenbank stehen Namen und Adressen von Familien mit Kindern. Bitte:
 
 ## Daten sichern
 
-Die ganze Datenbank ist eine Datei: `nikolaus.db` im Volume. Sichern z. B. mit
+Am einfachsten im Tab **Touren** unter „Backup“: „Backup herunterladen“ speichert alle Touren als eine Datei, „Backup einspielen“ stellt sie wieder her (ersetzt dabei den aktuellen Stand).
+
+Alternativ ist die ganze Datenbank eine Datei: `nikolaus.db` im Volume. Sichern z. B. mit
 
 ```bash
 docker cp nikolaus-fahrplan:/data/nikolaus.db ./nikolaus-backup.db

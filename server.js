@@ -26,9 +26,9 @@ const send = (res, code, body, type = 'application/json; charset=utf-8') => {
   res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
   res.end(type.startsWith('application/json') ? JSON.stringify(body) : body);
 };
-const readBody = req => new Promise((ok, fail) => {
+const readBody = (req, limit = 5e6) => new Promise((ok, fail) => {
   let n = 0; const chunks = [];
-  req.on('data', c => { n += c.length; if (n > 5e6) { fail(new Error('too large')); req.destroy(); } else chunks.push(c); });
+  req.on('data', c => { n += c.length; if (n > limit) { fail(new Error('too large')); req.destroy(); } else chunks.push(c); });
   req.on('end', () => { try { ok(chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : {}); } catch (e) { fail(e); } });
 });
 const summary = r => { let fams = 0, kids = 0, teams = 0; try { const d = JSON.parse(r.data); fams = d.fams?.length || 0; kids = (d.fams || []).reduce((a, f) => a + (+f.kids || 0), 0); teams = d.teams?.length || 0; } catch {} return { id: r.id, name: r.name, date: r.date, created: r.created, updated: r.updated, rev: r.rev, fams, kids, teams }; };
@@ -95,6 +95,28 @@ const server = http.createServer(async (req, res) => {
         return send(res, 200, { ok: true, rev });
       }
       if (req.method === 'DELETE') { db.prepare('DELETE FROM tours WHERE id = ?').run(id); return send(res, 200, { ok: true }); }
+    }
+    if (p === '/api/backup' && req.method === 'GET') {
+      const body = JSON.stringify({ app: 'nikolaus-fahrplan', version: 1, exported: new Date().toISOString(),
+        tours: db.prepare('SELECT * FROM tours ORDER BY id').all(), geocache: db.prepare('SELECT * FROM geocache').all() });
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store',
+        'Content-Disposition': `attachment; filename="nikolaus-backup-${new Date().toISOString().slice(0, 10)}.json"` });
+      return res.end(body);
+    }
+    if (p === '/api/restore' && req.method === 'POST') {
+      const b = await readBody(req, 100e6);
+      if (b.app !== 'nikolaus-fahrplan' || !Array.isArray(b.tours)) return send(res, 400, { error: 'Das ist keine Sicherung des Nikolaus-Fahrplans.' });
+      for (const t of b.tours) if (!Number.isInteger(t.id) || typeof t.name !== 'string' || typeof t.data !== 'string') return send(res, 400, { error: 'Die Sicherung ist beschädigt.' });
+      db.exec('BEGIN');
+      try {
+        db.exec('DELETE FROM tours; DELETE FROM geocache;');
+        const ins = db.prepare('INSERT INTO tours (id, name, date, data, created, updated, rev) VALUES (?, ?, ?, ?, ?, ?, ?)');
+        for (const t of b.tours) { JSON.parse(t.data); ins.run(t.id, t.name, t.date || '', t.data, +t.created || Date.now(), +t.updated || Date.now(), (+t.rev || 0) + 1); }
+        const g = db.prepare('INSERT OR REPLACE INTO geocache (q, result, at) VALUES (?, ?, ?)');
+        for (const r of b.geocache || []) if (typeof r.q === 'string') g.run(r.q, String(r.result), +r.at || Date.now());
+        db.exec('COMMIT');
+      } catch (e) { db.exec('ROLLBACK'); return send(res, 400, { error: 'Die Sicherung ist beschädigt.' }); }
+      return send(res, 200, { ok: true, tours: b.tours.length });
     }
     if (p === '/api/geocode') {
       const q = String(url.searchParams.get('q') || '').slice(0, 300);
