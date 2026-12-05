@@ -5,7 +5,7 @@ Ein kleiner Routenplaner für Nikolaus-Besuche im Ort: Zweierteams (Nikolaus und
 ## Was die App kann
 
 - **Teams:** beliebig viele Teams mit Besetzung, Startadresse und Startzeit (Standard 17:00).
-- **Anmeldungen:** Familie, Adresse, Anzahl Kinder, Wunschzeit, Notiz. Einzeln eintragen oder eine Liste aus Excel einfügen. Adressen werden über OpenStreetMap gesucht; was nicht gefunden wird, setzt man per Klick auf der Karte.
+- **Anmeldungen:** Familie, Adresse, Ort, Anzahl Kinder, Wunschzeit, Notiz. Der Ort kann pro Familie angegeben werden (für Touren über mehrere Orte); fehlt er, gilt der Standard-Ort aus den Einstellungen. Einzeln eintragen oder eine Liste aus Excel einfügen (Spalten: Name; Adresse; Kinder; Wunschzeit; Notiz; Ort). Adressen werden über OpenStreetMap gesucht; was nicht gefunden wird, setzt man per Klick auf der Karte.
 - **Planung:**
   - Familien in derselben Straße bzw. nah beieinander kommen ins selbe Team und werden direkt nacheinander besucht. Niemand fährt zweimal in dieselbe Straße.
   - Die Teams werden gleichmäßig ausgelastet, wahlweise nach Gesamtzeit, Familien oder Kindern.
@@ -14,7 +14,7 @@ Ein kleiner Routenplaner für Nikolaus-Besuche im Ort: Zweierteams (Nikolaus und
   - Familien aus dem Vorjahr bekommen möglichst wieder dasselbe Team, damit der Nikolaus jedes Jahr gleich aussieht. Klappt das nicht, wird es deutlich angezeigt.
   - Karte, Uhrzeiten, Link zu Google Maps fürs Navi, Familien per Auswahl in ein anderes Team schieben.
 - **Ausdruck und Export:** pro Team ein Blatt (oder PDF über den Druckdialog) mit allen Namen, Uhrzeiten, Kindern, Notizen und einer Abhak-Spalte; Excel-Export (CSV) aller Routen.
-- **Touren-Archiv:** jede Tour (z. B. „Nikolaus 2027“) wird in einer SQLite-Datenbank gespeichert. Eine neue Tour kann Teams, Einstellungen und Familien der letzten übernehmen.
+- **Touren-Archiv:** jede Tour (z. B. „Nikolaus 2027“) wird in einer SQLite-Datenbank gespeichert. Eine neue Tour kann Teams, Einstellungen und Familien der letzten übernehmen. Bearbeiten zwei Leute dieselbe Tour gleichzeitig, wird nichts still überschrieben: die App meldet den Konflikt und lädt den aktuellen Stand.
 
 ## Starten mit Docker
 
@@ -55,7 +55,7 @@ In der Datenbank stehen Namen und Adressen von Familien mit Kindern. Bitte:
 
 - immer ein `APP_PASSWORD` setzen, wenn die App aus dem Internet erreichbar ist, und sie nur über HTTPS anbieten (z. B. hinter einem Reverse Proxy wie Caddy oder Traefik);
 - alte Touren löschen, wenn sie nicht mehr gebraucht werden;
-- Adressen werden zur Suche an OpenStreetMap (Nominatim) geschickt, Namen nicht. Die Ergebnisse werden lokal zwischengespeichert, damit jede Adresse nur einmal angefragt wird.
+- Adressen werden zur Suche an OpenStreetMap (Nominatim) geschickt, Namen nicht. Kartenkacheln kommen von tile.openstreetmap.org. Schriften und Kartenbibliothek liefert der Container selbst aus, es gehen keine Anfragen an Google. Die Ergebnisse werden lokal zwischengespeichert, damit jede Adresse nur einmal angefragt wird.
 
 ## Daten sichern
 

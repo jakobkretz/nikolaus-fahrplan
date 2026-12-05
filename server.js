@@ -20,6 +20,7 @@ catch (e) { console.error(`Datenbank in ${DATA_DIR} kann nicht geöffnet werden.
 db.exec(`PRAGMA journal_mode=WAL;
 CREATE TABLE IF NOT EXISTS tours (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, date TEXT, data TEXT NOT NULL, created INTEGER NOT NULL, updated INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS geocache (q TEXT PRIMARY KEY, result TEXT, at INTEGER NOT NULL);`);
+if (!db.prepare('PRAGMA table_info(tours)').all().some(c => c.name === 'rev')) db.exec('ALTER TABLE tours ADD COLUMN rev INTEGER NOT NULL DEFAULT 0');
 
 const send = (res, code, body, type = 'application/json; charset=utf-8') => {
   res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
@@ -30,7 +31,7 @@ const readBody = req => new Promise((ok, fail) => {
   req.on('data', c => { n += c.length; if (n > 5e6) { fail(new Error('too large')); req.destroy(); } else chunks.push(c); });
   req.on('end', () => { try { ok(chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : {}); } catch (e) { fail(e); } });
 });
-const summary = r => { let fams = 0, kids = 0, teams = 0; try { const d = JSON.parse(r.data); fams = d.fams?.length || 0; kids = (d.fams || []).reduce((a, f) => a + (+f.kids || 0), 0); teams = d.teams?.length || 0; } catch {} return { id: r.id, name: r.name, date: r.date, created: r.created, updated: r.updated, fams, kids, teams }; };
+const summary = r => { let fams = 0, kids = 0, teams = 0; try { const d = JSON.parse(r.data); fams = d.fams?.length || 0; kids = (d.fams || []).reduce((a, f) => a + (+f.kids || 0), 0); teams = d.teams?.length || 0; } catch {} return { id: r.id, name: r.name, date: r.date, created: r.created, updated: r.updated, rev: r.rev, fams, kids, teams }; };
 
 function authorized(req) {
   if (!PASSWORD) return true;
@@ -84,9 +85,14 @@ const server = http.createServer(async (req, res) => {
       if (req.method === 'GET') { const r = db.prepare('SELECT * FROM tours WHERE id = ?').get(id); return r ? send(res, 200, { ...summary(r), data: JSON.parse(r.data) }) : send(res, 404, { error: 'not found' }); }
       if (req.method === 'PUT') {
         const b = await readBody(req);
-        const r = db.prepare('UPDATE tours SET name = COALESCE(?, name), date = COALESCE(?, date), data = COALESCE(?, data), updated = ? WHERE id = ?')
-          .run(b.name != null ? String(b.name).slice(0, 120) : null, b.date != null ? String(b.date).slice(0, 20) : null, b.data ? JSON.stringify(b.data) : null, Date.now(), id);
-        return r.changes ? send(res, 200, { ok: true }) : send(res, 404, { error: 'not found' });
+        const row = db.prepare('SELECT rev FROM tours WHERE id = ?').get(id);
+        if (!row) return send(res, 404, { error: 'not found' });
+        // Data writes carry the revision they were based on; a stale one means someone else saved in between.
+        if (b.data && b.base != null && +b.base !== row.rev) return send(res, 409, { error: 'conflict', rev: row.rev });
+        const rev = b.data ? row.rev + 1 : row.rev;
+        db.prepare('UPDATE tours SET name = COALESCE(?, name), date = COALESCE(?, date), data = COALESCE(?, data), rev = ?, updated = ? WHERE id = ?')
+          .run(b.name != null ? String(b.name).slice(0, 120) : null, b.date != null ? String(b.date).slice(0, 20) : null, b.data ? JSON.stringify(b.data) : null, rev, Date.now(), id);
+        return send(res, 200, { ok: true, rev });
       }
       if (req.method === 'DELETE') { db.prepare('DELETE FROM tours WHERE id = ?').run(id); return send(res, 200, { ok: true }); }
     }
@@ -105,5 +111,8 @@ const server = http.createServer(async (req, res) => {
     send(res, 500, { error: 'Serverfehler' });
   }
 });
-server.listen(PORT, () => console.log(`Nikolaus-Fahrplan läuft auf Port ${PORT}${PASSWORD ? ' (mit Passwort)' : ''}`));
+server.listen(PORT, () => {
+  console.log(`Nikolaus-Fahrplan läuft auf Port ${PORT}${PASSWORD ? ' (mit Passwort)' : ''}`);
+  if (!PASSWORD) console.warn('WARNUNG: Kein APP_PASSWORD gesetzt. Jeder, der den Server erreicht, sieht Namen und Adressen der Familien. Für den Betrieb im Netz bitte APP_PASSWORD setzen.');
+});
 process.on('SIGTERM', () => server.close(() => { db.close(); process.exit(0); }));
