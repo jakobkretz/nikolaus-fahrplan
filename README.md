@@ -16,6 +16,7 @@ Ein kleiner Routenplaner für Nikolaus-Besuche im Ort: Zweierteams (Nikolaus und
   - Karte, Uhrzeiten, Familien per Auswahl in ein anderes Team schieben, Kartenpunkte per Ziehen korrigieren.
   - Route fürs Navi als Link für **Google Maps** und **Apple Karten**. Pro Link höchstens 10 Halte, längere Routen werden auf mehrere Links aufgeteilt. Apple Karten braucht für Routen mit mehreren Halten iOS 18.4 oder macOS 15.4.
 - **Ausdruck und Export:** pro Team ein Blatt (oder PDF über den Druckdialog) mit allen Namen, Uhrzeiten, Kindern, Namen der Kinder und Hinweisen, einer Abhak-Spalte und QR-Codes, die die Route direkt in Google Maps oder Apple Karten öffnen; Excel-Export (CSV) aller Routen.
+- **Anmerkungen nach dem Besuch:** pro Familie ein internes Feld (z. B. „Tür nicht geöffnet“), direkt in der Planung eintragbar. Bei einer neuen Tour erscheinen frühere Anmerkungen automatisch, wenn dieselbe Adresse wieder angemeldet ist (in Anmeldungen, Planung und im Ausdruck).
 - **Touren-Archiv:** jede Tour (z. B. „Nikolaus 2027“) wird in einer SQLite-Datenbank gespeichert. Eine neue Tour kann Teams, Einstellungen und Familien der letzten übernehmen. Bearbeiten zwei Leute dieselbe Tour gleichzeitig, wird nichts still überschrieben: die App meldet den Konflikt und lädt den aktuellen Stand.
 
 ## Starten mit Docker
@@ -57,6 +58,7 @@ In der Datenbank stehen Namen und Adressen von Familien mit Kindern. Bitte:
 
 - immer ein `APP_PASSWORD` setzen, wenn die App aus dem Internet erreichbar ist, und sie nur über HTTPS anbieten (z. B. hinter einem Reverse Proxy wie Caddy oder Traefik);
 - alte Touren löschen, wenn sie nicht mehr gebraucht werden;
+- Anmerkungen nach dem Besuch sind Daten über Personen: nur sachlich und knapp formulieren (z. B. „nicht geöffnet“), keine Wertungen, die man der Familie nicht auch selbst sagen würde. Familien haben nach der DSGVO ein Recht auf Auskunft und Löschung. Pro Adresse werden höchstens die letzten fünf Anmerkungen weitergetragen.
 - Adressen werden zur Suche an OpenStreetMap (Nominatim) geschickt, Namen nicht. Kartenkacheln kommen von tile.openstreetmap.org. Schriften und Kartenbibliothek liefert der Container selbst aus, es gehen keine Anfragen an Google. Die Ergebnisse werden lokal zwischengespeichert, damit jede Adresse nur einmal angefragt wird.
 
 ## Daten sichern
