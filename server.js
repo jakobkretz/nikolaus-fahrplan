@@ -21,6 +21,26 @@ db.exec(`PRAGMA journal_mode=WAL;
 CREATE TABLE IF NOT EXISTS tours (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, date TEXT, data TEXT NOT NULL, created INTEGER NOT NULL, updated INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS geocache (q TEXT PRIMARY KEY, result TEXT, at INTEGER NOT NULL);`);
 if (!db.prepare('PRAGMA table_info(tours)').all().some(c => c.name === 'rev')) db.exec('ALTER TABLE tours ADD COLUMN rev INTEGER NOT NULL DEFAULT 0');
+// Remarks after a visit live in their own table, so several phones can write them at once without conflicts.
+db.exec('CREATE TABLE IF NOT EXISTS remarks (tour INTEGER NOT NULL, fam TEXT NOT NULL, text TEXT NOT NULL, updated INTEGER NOT NULL, PRIMARY KEY (tour, fam))');
+for (const t of db.prepare('SELECT id, data FROM tours').all()) {
+  let fams = []; try { fams = JSON.parse(t.data).fams || []; } catch {}
+  for (const f of fams) if (f.after && String(f.after).trim()) db.prepare('INSERT OR IGNORE INTO remarks (tour, fam, text, updated) VALUES (?, ?, ?, ?)').run(t.id, String(f.id), String(f.after).trim().slice(0, 500), Date.now());
+}
+const remarksOf = id => Object.fromEntries(db.prepare('SELECT fam, text FROM remarks WHERE tour = ?').all(id).map(r => [r.fam, r.text]));
+// Earlier remarks for the families of one tour, from at most the five most recent other tours.
+function history(id) {
+  const tours = db.prepare('SELECT id, name, date, data FROM tours WHERE id != ? AND id IN (SELECT DISTINCT tour FROM remarks) ORDER BY COALESCE(NULLIF(date, \'\'), created) DESC, id DESC LIMIT 5').all(id);
+  const out = [];
+  for (const t of tours) {
+    let fams = []; try { fams = JSON.parse(t.data).fams || []; } catch {}
+    const byId = Object.fromEntries(fams.map(f => [f.id, f]));
+    for (const r of db.prepare('SELECT fam, text FROM remarks WHERE tour = ?').all(t.id)) {
+      const f = byId[r.fam]; if (f) out.push({ tour: t.id, tourName: t.name, fam: r.fam, name: f.name || '', addr: f.addr || '', text: r.text });
+    }
+  }
+  return out;
+}
 
 const send = (res, code, body, type = 'application/json; charset=utf-8') => {
   res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
@@ -79,10 +99,18 @@ const server = http.createServer(async (req, res) => {
         .run(String(b.name || 'Neue Tour').slice(0, 120), String(b.date || '').slice(0, 20), JSON.stringify(b.data || {}), now, now);
       return send(res, 201, { id: Number(r.lastInsertRowid) });
     }
+    const rm = /^\/api\/tours\/(\d+)\/remarks\/([\w-]{1,40})$/.exec(p);
+    if (rm && req.method === 'PUT') {
+      const tour = +rm[1], fam = rm[2], text = String((await readBody(req)).text || '').trim().slice(0, 500);
+      if (!db.prepare('SELECT 1 FROM tours WHERE id = ?').get(tour)) return send(res, 404, { error: 'not found' });
+      if (text) db.prepare('INSERT OR REPLACE INTO remarks (tour, fam, text, updated) VALUES (?, ?, ?, ?)').run(tour, fam, text, Date.now());
+      else db.prepare('DELETE FROM remarks WHERE tour = ? AND fam = ?').run(tour, fam);
+      return send(res, 200, { ok: true });
+    }
     const m = /^\/api\/tours\/(\d+)$/.exec(p);
     if (m) {
       const id = +m[1];
-      if (req.method === 'GET') { const r = db.prepare('SELECT * FROM tours WHERE id = ?').get(id); return r ? send(res, 200, { ...summary(r), data: JSON.parse(r.data) }) : send(res, 404, { error: 'not found' }); }
+      if (req.method === 'GET') { const r = db.prepare('SELECT * FROM tours WHERE id = ?').get(id); return r ? send(res, 200, { ...summary(r), data: JSON.parse(r.data), remarks: remarksOf(id), history: history(id) }) : send(res, 404, { error: 'not found' }); }
       if (req.method === 'PUT') {
         const b = await readBody(req);
         const row = db.prepare('SELECT rev FROM tours WHERE id = ?').get(id);
@@ -94,11 +122,11 @@ const server = http.createServer(async (req, res) => {
           .run(b.name != null ? String(b.name).slice(0, 120) : null, b.date != null ? String(b.date).slice(0, 20) : null, b.data ? JSON.stringify(b.data) : null, rev, Date.now(), id);
         return send(res, 200, { ok: true, rev });
       }
-      if (req.method === 'DELETE') { db.prepare('DELETE FROM tours WHERE id = ?').run(id); return send(res, 200, { ok: true }); }
+      if (req.method === 'DELETE') { db.prepare('DELETE FROM tours WHERE id = ?').run(id); db.prepare('DELETE FROM remarks WHERE tour = ?').run(id); return send(res, 200, { ok: true }); }
     }
     if (p === '/api/backup' && req.method === 'GET') {
       const body = JSON.stringify({ app: 'nikolaus-fahrplan', version: 1, exported: new Date().toISOString(),
-        tours: db.prepare('SELECT * FROM tours ORDER BY id').all(), geocache: db.prepare('SELECT * FROM geocache').all() });
+        tours: db.prepare('SELECT * FROM tours ORDER BY id').all(), remarks: db.prepare('SELECT * FROM remarks').all(), geocache: db.prepare('SELECT * FROM geocache').all() });
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store',
         'Content-Disposition': `attachment; filename="nikolaus-backup-${new Date().toISOString().slice(0, 10)}.json"` });
       return res.end(body);
@@ -109,11 +137,13 @@ const server = http.createServer(async (req, res) => {
       for (const t of b.tours) if (!Number.isInteger(t.id) || typeof t.name !== 'string' || typeof t.data !== 'string') return send(res, 400, { error: 'Die Sicherung ist beschädigt.' });
       db.exec('BEGIN');
       try {
-        db.exec('DELETE FROM tours; DELETE FROM geocache;');
+        db.exec('DELETE FROM tours; DELETE FROM geocache; DELETE FROM remarks;');
         const ins = db.prepare('INSERT INTO tours (id, name, date, data, created, updated, rev) VALUES (?, ?, ?, ?, ?, ?, ?)');
         for (const t of b.tours) { JSON.parse(t.data); ins.run(t.id, t.name, t.date || '', t.data, +t.created || Date.now(), +t.updated || Date.now(), (+t.rev || 0) + 1); }
         const g = db.prepare('INSERT OR REPLACE INTO geocache (q, result, at) VALUES (?, ?, ?)');
         for (const r of b.geocache || []) if (typeof r.q === 'string') g.run(r.q, String(r.result), +r.at || Date.now());
+        const rr = db.prepare('INSERT OR REPLACE INTO remarks (tour, fam, text, updated) VALUES (?, ?, ?, ?)');
+        for (const r of b.remarks || []) if (Number.isInteger(r.tour) && typeof r.fam === 'string' && typeof r.text === 'string') rr.run(r.tour, r.fam, r.text, +r.updated || Date.now());
         db.exec('COMMIT');
       } catch (e) { db.exec('ROLLBACK'); return send(res, 400, { error: 'Die Sicherung ist beschädigt.' }); }
       return send(res, 200, { ok: true, tours: b.tours.length });
