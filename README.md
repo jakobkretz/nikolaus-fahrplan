@@ -55,7 +55,7 @@ Danach läuft die App auf https://localhost:3000.
 | Variable | Bedeutung | Standard |
 |---|---|---|
 | `APP_PASSWORD` | Passwort für den Zugang (Benutzername beliebig), mindestens 10 Zeichen. Pflicht, ohne startet die App nicht. Nach 10 falschen Versuchen wird die Adresse 15 Minuten gesperrt. | – |
-| `TLS_CERT`, `TLS_KEY` | Zertifikat und Schlüssel (PEM-Dateien). Gesetzt: die App spricht HTTPS. Leer: HTTP, nur hinter einem Reverse Proxy mit HTTPS verwenden. | leer |
+| `TLS_CERT`, `TLS_KEY` | Zertifikat und Schlüssel (PEM-Dateien). Gesetzt: die App spricht HTTPS, nur TLS 1.3, mit hybridem Post-Quanten-Schlüsselaustausch (X25519MLKEM768, Fallback X25519 und P-256). Leer: HTTP, nur hinter einem Reverse Proxy mit HTTPS verwenden. | leer |
 | `PORT` | Port des Servers | `3000` |
 | `DATA_DIR` | Ordner für die Datenbank | `/data` |
 | `NOMINATIM_CONTACT` | E-Mail oder URL, die bei der Adresssuche mitgeschickt wird (wünscht sich OpenStreetMap) | leer |
@@ -66,7 +66,7 @@ Danach läuft die App auf https://localhost:3000.
 In der Datenbank stehen Namen und Adressen von Familien mit Kindern. Bitte:
 
 - die App nur über HTTPS anbieten (eigenes Zertifikat oder Reverse Proxy wie Caddy oder Traefik); ein Passwort ist immer gesetzt;
-- Backups und Excel-Exporte werden im Browser mit einem Passwort verschlüsselt (AES-256-GCM, Schlüssel per PBKDF2 aus dem Passwort). Öffnen lassen sie sich nur in der App: Backups unter „Touren“ einspielen, Exporte unter „Planung“ mit „Export öffnen“. Eine entschlüsselte CSV-Datei ist ungeschützt, nach Gebrauch löschen. Ausdrucke und PDFs aus dem Druckdialog sind nicht verschlüsselt;
+- Backups und Excel-Exporte werden im Browser mit einem Passwort verschlüsselt (AES-256-GCM, Schlüssel per PBKDF2 aus dem Passwort). AES mit 256-Bit-Schlüssel gilt auch gegen Quantencomputer als sicher; entscheidend ist ein langes Passwort. Öffnen lassen sie sich nur in der App: Backups unter „Touren“ einspielen, Exporte unter „Planung“ mit „Export öffnen“. Eine entschlüsselte CSV-Datei ist ungeschützt, nach Gebrauch löschen. Ausdrucke und PDFs aus dem Druckdialog sind nicht verschlüsselt;
 - für die Familien gibt es eine Vorlage für Anmeldung, Datenschutzhinweis und Einwilligung zum Ausdrucken: [`docs/anmeldung-datenschutz.html`](docs/anmeldung-datenschutz.html) im Browser öffnen, rot markierte Stellen ausfüllen, drucken;
 - alte Touren löschen, wenn sie nicht mehr gebraucht werden;
 - Anmerkungen nach dem Besuch sind Daten über Personen: nur sachlich und knapp formulieren (z. B. „nicht geöffnet“), keine Wertungen, die man der Familie nicht auch selbst sagen würde. Familien haben nach der DSGVO ein Recht auf Auskunft und Löschung. Berücksichtigt werden nur die letzten fünf Touren mit Anmerkungen; mit „löschen“ wird eine Anmerkung endgültig entfernt.
