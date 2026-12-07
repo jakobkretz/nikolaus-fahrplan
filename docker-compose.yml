@@ -6,8 +6,13 @@ services:
     ports:
       - "3000:3000"
     environment:
-      # Passwort für den Zugang (Benutzername beliebig). Leer lassen = kein Passwort.
-      APP_PASSWORD: ""
+      # Passwort für den Zugang (Benutzername beliebig), mindestens 10 Zeichen. Pflicht.
+      # Wird aus der Datei .env neben dieser Datei gelesen: APP_PASSWORD=...
+      APP_PASSWORD: ${APP_PASSWORD:?Bitte APP_PASSWORD in .env setzen}
+      # HTTPS direkt im Container: Zertifikat und Schlüssel ins Volume legen und diese Pfade setzen.
+      # Hinter einem Reverse Proxy mit HTTPS (Caddy, Traefik) leer lassen.
+      TLS_CERT: ${TLS_CERT_IN_CONTAINER:-}
+      TLS_KEY: ${TLS_KEY_IN_CONTAINER:-}
       # Kontakt für die OpenStreetMap-Adresssuche (empfohlen laut Nominatim-Richtlinie)
       NOMINATIM_CONTACT: ""
     volumes:

@@ -1,5 +1,6 @@
 node_modules
 data/
+.env
 
 # Family data must never be committed: database files, backups and exports, wherever they are saved.
 *.db
@@ -8,3 +9,5 @@ data/
 *.sqlite3
 nikolaus-backup-*.json
 *.csv
+*.enc
+*.pem
