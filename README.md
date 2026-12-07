@@ -2,6 +2,26 @@
 
 Ein kleiner Routenplaner für Nikolaus-Besuche im Ort: Zweierteams (Nikolaus und Knecht Ruprecht) anlegen, Anmeldungen der Familien eintragen, und die App verteilt die Familien auf die Teams und plant für jedes Team eine Route mit Uhrzeiten.
 
+## So sieht es aus
+
+Alle Bilder zeigen eine Beispiel-Tour mit erfundenen Familien.
+
+**Planung:** Die App verteilt die Familien auf die Teams und zeigt jede Route auf der Karte, mit Uhrzeit für jeden Halt.
+
+![Planung mit Karte und Routen der drei Teams](docs/screenshots/planung.png)
+
+**Anmeldungen:** Familien einzeln eintragen oder als Liste einfügen. Ein Haken zeigt, dass die Adresse auf der Karte gefunden wurde.
+
+![Liste der Anmeldungen und Formular für eine neue Anmeldung](docs/screenshots/anmeldungen.png)
+
+**Teams und Einstellungen:** Besetzung, Startadresse und Startzeit pro Team, dazu Besuchsdauer, Wunschzeiten und Standard-Ort.
+
+![Teams mit Besetzung und Startzeit, daneben die Einstellungen](docs/screenshots/teams.png)
+
+**Ausdruck pro Team:** alle Halte mit Uhrzeit, Hinweisen und einer Abhak-Spalte, dazu QR-Codes, die die Route in Google Maps oder Apple Karten öffnen.
+
+![Gedrucktes Routenblatt für Team 1 mit QR-Codes](docs/screenshots/druck.png)
+
 ## Was die App kann
 
 - **Teams:** beliebig viele Teams mit Besetzung, Startadresse und Startzeit (Standard 17:00).
