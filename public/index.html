@@ -42,6 +42,10 @@ textarea{min-height:120px}
 input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
 .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:0 12px}
 button{font:inherit;font-weight:700;min-height:44px;padding:9px 16px;border-radius:8px;border:1px solid transparent;cursor:pointer;background:var(--band);color:#fff}
+/* Cursor: a hand on everything clickable, the text cursor only where you type, a stop sign on disabled controls. */
+a[href],summary,select,label:has(>input[type=checkbox]),input[type=checkbox],input[type=radio],input[type=file],input[type=file]::file-selector-button,.leaflet-marker-icon,.leaflet-interactive{cursor:pointer}
+summary{user-select:none;-webkit-user-select:none}
+button:disabled,input:disabled,select:disabled,textarea:disabled{cursor:not-allowed}
 button:hover{filter:brightness(1.1)}
 button.ghost{background:transparent;color:var(--ink);border-color:color-mix(in srgb,var(--ink) 25%,transparent)}
 button.small{min-height:36px;padding:4px 10px;font-size:14px}
