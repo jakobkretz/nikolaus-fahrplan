@@ -1,6 +1,7 @@
 // Nikolaus-Fahrplan: kleiner Server mit SQLite-Datenbank, ohne externe Abhängigkeiten.
 'use strict';
 const http = require('node:http');
+const https = require('node:https');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
@@ -9,6 +10,12 @@ const { DatabaseSync } = require('node:sqlite');
 const PORT = +process.env.PORT || 3000;
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const PASSWORD = process.env.APP_PASSWORD || '';
+const TLS_CERT = process.env.TLS_CERT || '', TLS_KEY = process.env.TLS_KEY || '';
+// The database holds names and addresses of families with children: never serve it without a password.
+if (PASSWORD.length < 10) {
+  console.error('APP_PASSWORD fehlt oder ist kürzer als 10 Zeichen. Bitte ein langes Passwort setzen, z. B. in der Datei .env (siehe README).');
+  process.exit(1);
+}
 const NOMINATIM = (process.env.NOMINATIM_URL || 'https://nominatim.openstreetmap.org').replace(/\/$/, '');
 const CONTACT = process.env.NOMINATIM_CONTACT || '';
 const PUBLIC = path.join(__dirname, 'public');
@@ -18,6 +25,7 @@ let db;
 try { db = new DatabaseSync(path.join(DATA_DIR, 'nikolaus.db')); }
 catch (e) { console.error(`Datenbank in ${DATA_DIR} kann nicht geöffnet werden. Ist der Ordner beschreibbar (Benutzer node, UID 1000)?`); throw e; }
 db.exec(`PRAGMA journal_mode=WAL;
+PRAGMA secure_delete=ON;
 CREATE TABLE IF NOT EXISTS tours (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, date TEXT, data TEXT NOT NULL, created INTEGER NOT NULL, updated INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS geocache (q TEXT PRIMARY KEY, result TEXT, at INTEGER NOT NULL);`);
 if (!db.prepare('PRAGMA table_info(tours)').all().some(c => c.name === 'rev')) db.exec('ALTER TABLE tours ADD COLUMN rev INTEGER NOT NULL DEFAULT 0');
@@ -54,13 +62,48 @@ const readBody = (req, limit = 5e6) => new Promise((ok, fail) => {
 const summary = r => { let fams = 0, kids = 0, teams = 0; try { const d = JSON.parse(r.data); fams = d.fams?.length || 0; kids = (d.fams || []).reduce((a, f) => a + (+f.kids || 0), 0); teams = d.teams?.length || 0; } catch {} return { id: r.id, name: r.name, date: r.date, created: r.created, updated: r.updated, rev: r.rev, fams, kids, teams }; };
 
 function authorized(req) {
-  if (!PASSWORD) return true;
   const m = /^Basic (.+)$/.exec(req.headers.authorization || '');
   if (!m) return false;
   const pw = Buffer.from(m[1], 'base64').toString('utf8').split(':').slice(1).join(':');
   const a = crypto.createHash('sha256').update(pw).digest(), b = crypto.createHash('sha256').update(PASSWORD).digest();
   return crypto.timingSafeEqual(a, b);
 }
+
+// Slow down password guessing: after 10 wrong tries from one address, refuse that address for 15 minutes.
+const failed = new Map();
+const blocked = ip => { const f = failed.get(ip); return !!f && f.n >= 10 && Date.now() - f.at < 15 * 60e3; };
+function noteFailure(ip) {
+  const f = failed.get(ip);
+  const fresh = !f || Date.now() - f.at > 15 * 60e3;
+  failed.set(ip, { n: fresh ? 1 : f.n + 1, at: Date.now() });
+  if (failed.size > 10000) failed.clear();
+}
+
+// Address lookups are cached in the database. Drop every cached lookup that no tour needs any more,
+// so deleted tours leave no addresses behind. Keys must match what the browser sends to /api/geocode.
+function pruneGeocache() {
+  const keep = new Set();
+  const key = (a, o) => { a = String(a || ''); o = String(o || '').trim(); if (!a.trim()) return null; return (o && !/\d{5}/.test(a) ? a + ', ' + o : a).slice(0, 300).trim().toLowerCase(); };
+  for (const t of db.prepare('SELECT data FROM tours').all()) {
+    let d = {}; try { d = JSON.parse(t.data) || {}; } catch {}
+    const ort = d.set?.ort || '';
+    for (const f of d.fams || []) {
+      keep.add(key(f.addr, f.ort || ort));
+      if (f.orig) keep.add(key(f.orig.addr, f.orig.ort || ort));
+    }
+    for (const tm of d.teams || []) keep.add(key(tm.start, ort));
+  }
+  const del = db.prepare('DELETE FROM geocache WHERE q = ?');
+  let n = 0;
+  db.exec('BEGIN');
+  try {
+    for (const { q } of db.prepare('SELECT q FROM geocache').all()) if (q.startsWith('rev:') || !keep.has(q)) { del.run(q); n++; }
+    db.exec('COMMIT');
+  } catch (e) { db.exec('ROLLBACK'); throw e; }
+  if (n) db.exec('PRAGMA wal_checkpoint(TRUNCATE)');
+  return n;
+}
+pruneGeocache();
 
 // Nominatim allows at most one request per second: queue them, cache every answer.
 let geoChain = Promise.resolve(), lastGeo = 0;
@@ -97,9 +140,16 @@ function reverse(lat, lon) {
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon' };
 
-const server = http.createServer(async (req, res) => {
+const handler = async (req, res) => {
+  if (TLS_CERT) res.setHeader('Strict-Transport-Security', 'max-age=31536000');
   if (req.url === '/api/health') return send(res, 200, { ok: true });
-  if (!authorized(req)) { res.writeHead(401, { 'WWW-Authenticate': 'Basic realm="Nikolaus-Fahrplan", charset="UTF-8"' }); return res.end('Passwort erforderlich'); }
+  const ip = req.socket.remoteAddress || '';
+  if (blocked(ip)) return send(res, 429, 'Zu viele falsche Passwörter. Bitte in 15 Minuten erneut versuchen.', 'text/plain; charset=utf-8');
+  if (!authorized(req)) {
+    if (req.headers.authorization) noteFailure(ip);
+    res.writeHead(401, { 'WWW-Authenticate': 'Basic realm="Nikolaus-Fahrplan", charset="UTF-8"' }); return res.end('Passwort erforderlich');
+  }
+  failed.delete(ip);
   const url = new URL(req.url, 'http://x');
   const p = url.pathname;
   try {
@@ -134,7 +184,7 @@ const server = http.createServer(async (req, res) => {
           .run(b.name != null ? String(b.name).slice(0, 120) : null, b.date != null ? String(b.date).slice(0, 20) : null, b.data ? JSON.stringify(b.data) : null, rev, Date.now(), id);
         return send(res, 200, { ok: true, rev });
       }
-      if (req.method === 'DELETE') { db.prepare('DELETE FROM tours WHERE id = ?').run(id); db.prepare('DELETE FROM remarks WHERE tour = ?').run(id); return send(res, 200, { ok: true }); }
+      if (req.method === 'DELETE') { db.prepare('DELETE FROM tours WHERE id = ?').run(id); db.prepare('DELETE FROM remarks WHERE tour = ?').run(id); pruneGeocache(); return send(res, 200, { ok: true }); }
     }
     if (p === '/api/backup' && req.method === 'GET') {
       const body = JSON.stringify({ app: 'nikolaus-fahrplan', version: 1, exported: new Date().toISOString(),
@@ -158,6 +208,7 @@ const server = http.createServer(async (req, res) => {
         for (const r of b.remarks || []) if (Number.isInteger(r.tour) && typeof r.fam === 'string' && typeof r.text === 'string') rr.run(r.tour, r.fam, r.text, +r.updated || Date.now());
         db.exec('COMMIT');
       } catch (e) { db.exec('ROLLBACK'); return send(res, 400, { error: 'Die Sicherung ist beschädigt.' }); }
+      pruneGeocache();
       return send(res, 200, { ok: true, tours: b.tours.length });
     }
     if (p === '/api/geocode') {
@@ -179,9 +230,16 @@ const server = http.createServer(async (req, res) => {
     console.error(e);
     send(res, 500, { error: 'Serverfehler' });
   }
-});
+};
+let server;
+if (TLS_CERT || TLS_KEY) {
+  let tls;
+  try { tls = { cert: fs.readFileSync(TLS_CERT), key: fs.readFileSync(TLS_KEY) }; }
+  catch (e) { console.error(`Zertifikat (TLS_CERT) oder Schlüssel (TLS_KEY) kann nicht gelesen werden: ${e.message}`); process.exit(1); }
+  server = https.createServer(tls, handler);
+} else server = http.createServer(handler);
 server.listen(PORT, () => {
-  console.log(`Nikolaus-Fahrplan läuft auf Port ${PORT}${PASSWORD ? ' (mit Passwort)' : ''}`);
-  if (!PASSWORD) console.warn('WARNUNG: Kein APP_PASSWORD gesetzt. Jeder, der den Server erreicht, sieht Namen und Adressen der Familien. Für den Betrieb im Netz bitte APP_PASSWORD setzen.');
+  console.log(`Nikolaus-Fahrplan läuft auf ${TLS_CERT ? 'https' : 'http'}://localhost:${PORT} (mit Passwort)`);
+  if (!TLS_CERT) console.warn('Hinweis: ohne HTTPS. Das ist nur hinter einem Reverse Proxy mit HTTPS in Ordnung (z. B. Caddy oder Traefik), sonst bitte TLS_CERT und TLS_KEY setzen.');
 });
 process.on('SIGTERM', () => server.close(() => { db.close(); process.exit(0); }));

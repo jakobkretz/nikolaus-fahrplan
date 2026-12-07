@@ -15,38 +15,47 @@ Ein kleiner Routenplaner für Nikolaus-Besuche im Ort: Zweierteams (Nikolaus und
   - Familien aus dem Vorjahr bekommen möglichst wieder dasselbe Team, damit der Nikolaus jedes Jahr gleich aussieht. Klappt das nicht, wird es deutlich angezeigt.
   - Karte, Uhrzeiten, Familien per Auswahl in ein anderes Team schieben, Kartenpunkte per Ziehen korrigieren.
   - Route fürs Navi als Link für **Google Maps** und **Apple Karten**. Pro Link höchstens 10 Halte, längere Routen werden auf mehrere Links aufgeteilt. Apple Karten braucht für Routen mit mehreren Halten iOS 18.4 oder macOS 15.4.
-- **Ausdruck und Export:** pro Team ein Blatt (oder PDF über den Druckdialog) mit allen Namen, Uhrzeiten, Kindern, Namen der Kinder und Hinweisen, einer Abhak-Spalte und QR-Codes, die die Route direkt in Google Maps oder Apple Karten öffnen; Excel-Export (CSV) aller Routen.
+- **Ausdruck und Export:** pro Team ein Blatt (oder PDF über den Druckdialog) mit allen Namen, Uhrzeiten, Kindern, Namen der Kinder und Hinweisen, einer Abhak-Spalte und QR-Codes, die die Route direkt in Google Maps oder Apple Karten öffnen; Excel-Export (CSV) aller Routen, mit Passwort verschlüsselt.
 - **Anmerkungen nach dem Besuch:** pro Familie ein internes Feld (z. B. „Tür nicht geöffnet“), direkt in der Planung eintragbar. Mehrere Handys können gleichzeitig Anmerkungen eintragen. In späteren Touren erscheinen frühere Anmerkungen automatisch, wenn dieselbe Familie (Name und Adresse) wieder angemeldet ist: in Anmeldungen, Planung und im Ausdruck. Jede frühere Anmerkung lässt sich dort mit „löschen“ endgültig entfernen.
 - **Touren-Archiv:** jede Tour (z. B. „Nikolaus 2027“) wird in einer SQLite-Datenbank gespeichert. Eine neue Tour kann Teams, Einstellungen und Familien der letzten übernehmen. Bearbeiten zwei Leute dieselbe Tour gleichzeitig, wird nichts still überschrieben: die App meldet den Konflikt und lädt den aktuellen Stand.
 
 ## Starten mit Docker
 
+Ein Passwort ist Pflicht (mindestens 10 Zeichen). Es steht in der Datei `.env` neben `docker-compose.yml`, die nie committet wird:
+
 ```bash
 git clone https://github.com/jakobkretz/nikolaus-fahrplan.git
 cd nikolaus-fahrplan
+echo "APP_PASSWORD=$(openssl rand -base64 18)" > .env
 docker compose up -d --build
 ```
 
-Danach läuft die App auf http://localhost:3000. Die Datenbank liegt im Docker-Volume `nikolaus-data` und bleibt bei Updates erhalten.
+Danach läuft die App auf Port 3000. Benutzername beliebig, Passwort aus `.env`. Die Datenbank liegt im Docker-Volume `nikolaus-data` und bleibt bei Updates erhalten. Im Netz bitte nur über HTTPS anbieten: entweder hinter einem Reverse Proxy (Caddy, Traefik) oder mit eigenem Zertifikat über `TLS_CERT_IN_CONTAINER` und `TLS_KEY_IN_CONTAINER` (Pfade im Container, z. B. `/data/tls/cert.pem`).
 
 Ohne Compose:
 
 ```bash
 docker build -t nikolaus-fahrplan .
-docker run -d -p 3000:3000 -v nikolaus-data:/data -e APP_PASSWORD=geheim nikolaus-fahrplan
+docker run -d -p 3000:3000 -v nikolaus-data:/data -e APP_PASSWORD=ein-langes-passwort nikolaus-fahrplan
 ```
 
-Ohne Docker (Node.js 22.13 oder neuer, keine weiteren Pakete nötig):
+Ohne Docker (Node.js 22.13 oder neuer, keine weiteren Pakete nötig). `npm start` liest die Datei `.env`. Für HTTPS auf dem eigenen Rechner ein Zertifikat für `localhost` erzeugen; der Browser warnt beim ersten Aufruf, weil es selbst ausgestellt ist (mit [mkcert](https://github.com/FiloSottile/mkcert) entfällt die Warnung):
 
 ```bash
+mkdir -p data/tls
+openssl req -x509 -newkey rsa:2048 -nodes -days 825 -subj "/CN=localhost" -addext "subjectAltName=DNS:localhost,IP:127.0.0.1" -keyout data/tls/key.pem -out data/tls/cert.pem
+printf 'APP_PASSWORD=%s\nDATA_DIR=./data\nTLS_CERT=./data/tls/cert.pem\nTLS_KEY=./data/tls/key.pem\n' "$(openssl rand -base64 18)" > .env
 npm start
 ```
+
+Danach läuft die App auf https://localhost:3000.
 
 ## Einstellungen (Umgebungsvariablen)
 
 | Variable | Bedeutung | Standard |
 |---|---|---|
-| `APP_PASSWORD` | Passwort für den Zugang (Benutzername beliebig). Leer = kein Passwort. | leer |
+| `APP_PASSWORD` | Passwort für den Zugang (Benutzername beliebig), mindestens 10 Zeichen. Pflicht, ohne startet die App nicht. Nach 10 falschen Versuchen wird die Adresse 15 Minuten gesperrt. | – |
+| `TLS_CERT`, `TLS_KEY` | Zertifikat und Schlüssel (PEM-Dateien). Gesetzt: die App spricht HTTPS. Leer: HTTP, nur hinter einem Reverse Proxy mit HTTPS verwenden. | leer |
 | `PORT` | Port des Servers | `3000` |
 | `DATA_DIR` | Ordner für die Datenbank | `/data` |
 | `NOMINATIM_CONTACT` | E-Mail oder URL, die bei der Adresssuche mitgeschickt wird (wünscht sich OpenStreetMap) | leer |
@@ -56,19 +65,21 @@ npm start
 
 In der Datenbank stehen Namen und Adressen von Familien mit Kindern. Bitte:
 
-- immer ein `APP_PASSWORD` setzen, wenn die App aus dem Internet erreichbar ist, und sie nur über HTTPS anbieten (z. B. hinter einem Reverse Proxy wie Caddy oder Traefik);
+- die App nur über HTTPS anbieten (eigenes Zertifikat oder Reverse Proxy wie Caddy oder Traefik); ein Passwort ist immer gesetzt;
+- Backups und Excel-Exporte werden im Browser mit einem Passwort verschlüsselt (AES-256-GCM, Schlüssel per PBKDF2 aus dem Passwort). Öffnen lassen sie sich nur in der App: Backups unter „Touren“ einspielen, Exporte unter „Planung“ mit „Export öffnen“. Eine entschlüsselte CSV-Datei ist ungeschützt, nach Gebrauch löschen. Ausdrucke und PDFs aus dem Druckdialog sind nicht verschlüsselt;
+- für die Familien gibt es eine Vorlage für Anmeldung, Datenschutzhinweis und Einwilligung zum Ausdrucken: [`docs/anmeldung-datenschutz.html`](docs/anmeldung-datenschutz.html) im Browser öffnen, rot markierte Stellen ausfüllen, drucken;
 - alte Touren löschen, wenn sie nicht mehr gebraucht werden;
 - Anmerkungen nach dem Besuch sind Daten über Personen: nur sachlich und knapp formulieren (z. B. „nicht geöffnet“), keine Wertungen, die man der Familie nicht auch selbst sagen würde. Familien haben nach der DSGVO ein Recht auf Auskunft und Löschung. Berücksichtigt werden nur die letzten fünf Touren mit Anmerkungen; mit „löschen“ wird eine Anmerkung endgültig entfernt.
-- Adressen werden zur Suche an OpenStreetMap (Nominatim) geschickt, Namen nicht. Kartenkacheln kommen von tile.openstreetmap.org. Schriften und Kartenbibliothek liefert der Container selbst aus, es gehen keine Anfragen an Google. Die Ergebnisse werden lokal zwischengespeichert, damit jede Adresse nur einmal angefragt wird.
+- Adressen werden zur Suche an OpenStreetMap (Nominatim) geschickt, Namen nicht. Kartenkacheln kommen von tile.openstreetmap.org. Schriften und Kartenbibliothek liefert der Container selbst aus, es gehen keine Anfragen an Google. Die Ergebnisse werden lokal zwischengespeichert, damit jede Adresse nur einmal angefragt wird. Wird eine Tour gelöscht, verschwinden auch alle Suchergebnisse, die keine andere Tour mehr braucht.
 
 ## Daten sichern
 
-Am einfachsten im Tab **Touren** unter „Backup“: „Backup herunterladen“ speichert alle Touren als eine Datei, „Backup einspielen“ stellt sie wieder her (ersetzt dabei den aktuellen Stand).
+Am einfachsten im Tab **Touren** unter „Backup“: „Backup verschlüsselt herunterladen“ speichert alle Touren als eine mit Passwort verschlüsselte Datei (`.enc`), „Backup einspielen“ stellt sie wieder her (ersetzt dabei den aktuellen Stand). Ohne das Passwort lässt sich ein Backup nicht wiederherstellen.
 
 Alternativ ist die ganze Datenbank eine Datei: `nikolaus.db` im Volume. Sichern z. B. mit
 
 ```bash
-docker cp nikolaus-fahrplan:/data/nikolaus.db ./nikolaus-backup.db
+docker cp nikolaus-fahrplan:/data/nikolaus.db ./nikolaus-backup.db   # unverschlüsselt, sicher aufbewahren
 ```
 
 ## Technik

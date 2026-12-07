@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nikolausbesuch: Anmeldung und Datenschutzhinweis</title>
+<style>
+  @page { size: A4; margin: 12mm 14mm; }
+  * { box-sizing: border-box; }
+  body { font: 10pt/1.38 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; color: #1a1a1a; margin: 0; background: #eee; }
+  .page { width: 210mm; min-height: 297mm; margin: 16px auto; padding: 12mm 14mm; background: #fff; box-shadow: 0 2px 12px #0002; }
+  h1 { font-size: 16pt; margin: 0 0 2mm; color: #8f1a20; }
+  h2 { font-size: 11pt; margin: 5mm 0 1.5mm; color: #8f1a20; border-bottom: 1px solid #d9c4c4; padding-bottom: 1mm; }
+  p { margin: 0 0 1.6mm; }
+  ul { margin: 0 0 1.6mm; padding-left: 5mm; }
+  li { margin-bottom: 1mm; }
+  .lead { color: #444; }
+  .fill { border-bottom: 1px dotted #888; min-width: 30mm; display: inline-block; padding: 0 1mm; outline: none; }
+  .fill:empty::before { content: attr(data-hint); color: #a33; }
+  .row { display: grid; grid-template-columns: 38mm 1fr; align-items: end; gap: 3mm; margin-bottom: 3mm; }
+  .row .line { border-bottom: 1px solid #555; height: 6mm; }
+  .tall .line { height: 13mm; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; }
+  .check { display: grid; grid-template-columns: 6mm 1fr; gap: 2mm; margin: 2.5mm 0; }
+  .box { width: 4.5mm; height: 4.5mm; border: 1.3px solid #333; margin-top: .4mm; }
+  .sign { display: grid; grid-template-columns: 1fr 1fr; gap: 10mm; margin-top: 9mm; }
+  .sign div { border-top: 1px solid #555; padding-top: 1mm; font-size: 8.5pt; color: #444; }
+  small, .small { font-size: 8.5pt; color: #444; }
+  .help { width: 210mm; margin: 16px auto 0; padding: 12px 16px; background: #fff8e1; border: 1px solid #e6c65c; border-radius: 8px; font-size: 14px; line-height: 1.45; }
+  .help b { color: #7a5a00; }
+  .help button { font: inherit; font-weight: 700; padding: 6px 14px; border-radius: 6px; border: 0; background: #8f1a20; color: #fff; cursor: pointer; }
+  @media print {
+    body { background: #fff; }
+    .help { display: none; }
+    .page { margin: 0; padding: 0; width: auto; min-height: 0; box-shadow: none; }
+    .fill { border-bottom: 0; padding: 0; }
+    .fill:empty { border-bottom: 1px solid #555; min-width: 50mm; }
+    .fill:empty::before { content: ""; }
+  }
+</style>
+</head>
+<body>
+<div class="help">
+  <b>So benutzt du diesen Zettel:</b> Rot markierte Stellen anklicken und ausfüllen (Verantwortlicher, Kontakt, Fristen), dann
+  <button onclick="window.print()">Drucken</button> oder im Druckdialog „Als PDF sichern“. Dieser gelbe Kasten wird nicht mitgedruckt.<br>
+  <b>Wichtig:</b> Wird der Nikolausbesuch von einer katholischen Pfarrei oder Einrichtung organisiert, gilt statt der DSGVO das
+  Kirchliche Datenschutzgesetz (KDG), bei der evangelischen Kirche das DSG-EKD. Dann die Paragrafen unten anpassen und die kirchliche
+  Datenschutzaufsicht eintragen. Das ist eine Vorlage, keine Rechtsberatung.
+</div>
+
+<div class="page">
+  <h1>Nikolausbesuch <span class="fill" contenteditable data-hint="Jahr"></span> – Anmeldung</h1>
+  <p class="lead">Der Nikolaus kommt am <span class="fill" contenteditable data-hint="Datum"></span> zu Ihnen nach Hause.
+  Bitte füllen Sie diesen Zettel aus und geben Sie ihn bis <span class="fill" contenteditable data-hint="Abgabedatum und -ort"></span> ab.</p>
+
+  <h2>Ihre Angaben</h2>
+  <div class="row"><span>Familienname</span><span class="line"></span></div>
+  <div class="row"><span>Straße, Hausnummer</span><span class="line"></span></div>
+  <div class="two">
+    <div class="row"><span>PLZ, Ort</span><span class="line"></span></div>
+    <div class="row"><span>Anzahl Kinder</span><span class="line"></span></div>
+  </div>
+  <div class="row"><span>Wunschzeit <small>(wir versuchen es)</small></span><span class="line"></span></div>
+  <div class="row tall"><span>Namen und Alter der Kinder, Hinweise für den Nikolaus</span><span class="line"></span></div>
+
+  <h2>Datenschutzhinweis</h2>
+  <ul>
+    <li><b>Verantwortlich:</b> <span class="fill" contenteditable data-hint="Name / Pfarrei / Verein, Anschrift, E-Mail oder Telefon"></span></li>
+    <li><b>Wofür:</b> Wir nutzen Ihre Angaben nur, um den Nikolausbesuch zu planen und durchzuführen: Einteilung der Nikolaus-Teams, Reihenfolge der Besuche und Uhrzeit.
+      Nach dem Besuch können wir eine kurze, sachliche Notiz festhalten (z.&nbsp;B. „nicht angetroffen“).</li>
+    <li><b>Rechtsgrundlage:</b> Ihre Einwilligung (Art.&nbsp;6 Abs.&nbsp;1 lit.&nbsp;a DSGVO). Die Angaben zu den Kindern machen Sie als Sorgeberechtigte. Die Angaben sind freiwillig; ohne Name und Adresse können wir aber keinen Besuch planen.</li>
+    <li><b>Wer die Daten sieht:</b> nur das Organisationsteam und die Nikolaus-Teams, die Sie besuchen. Wir speichern sie in einem passwortgeschützten Planungsprogramm mit verschlüsselter Verbindung; Sicherungskopien sind verschlüsselt.</li>
+    <li><b>Kartendienst:</b> Damit wir die Route planen können, wird nur Ihre Adresse, ohne Namen, an den Kartendienst OpenStreetMap (OpenStreetMap Foundation, Vereinigtes Königreich) übermittelt. Für das Vereinigte Königreich hat die EU-Kommission ein angemessenes Datenschutzniveau festgestellt. Die Nikolaus-Teams können die Route am Abend in Google Maps oder Apple Karten öffnen; dabei werden die Adressen der Route an diesen Dienst übertragen. Eine sonstige Weitergabe gibt es nicht.</li>
+    <li><b>Wie lange:</b> Wir löschen Ihre Angaben bis <span class="fill" contenteditable data-hint="z. B. 31. Januar des Folgejahres"></span>, außer Sie erlauben unten, dass wir sie bis zum nächsten Nikolaus aufbewahren. Dann löschen wir sie spätestens <span class="fill" contenteditable data-hint="z. B. am 31. Januar des übernächsten Jahres"></span>.</li>
+    <li><b>Ihre Rechte:</b> Sie können jederzeit Auskunft verlangen und Ihre Angaben berichtigen oder löschen lassen. Sie können Ihre Einwilligung jederzeit beim Verantwortlichen widerrufen, auch formlos; bis dahin bleibt die Verarbeitung rechtmäßig. Sie haben das Recht auf Beschwerde bei einer Datenschutz-Aufsichtsbehörde, z.&nbsp;B. <span class="fill" contenteditable data-hint="zuständige Aufsichtsbehörde"></span>.</li>
+  </ul>
+
+  <h2>Einwilligung</h2>
+  <div class="check"><span class="box"></span><span>Ich willige ein, dass die oben angegebenen Daten, auch die meiner Kinder, wie im Datenschutzhinweis beschrieben für den Nikolausbesuch verarbeitet werden.</span></div>
+  <div class="check"><span class="box"></span><span><b>Freiwillig:</b> Sie dürfen meine Angaben bis zum nächsten Nikolaus aufbewahren, damit uns möglichst wieder derselbe Nikolaus besucht.</span></div>
+
+  <div class="sign">
+    <div>Ort, Datum</div>
+    <div>Unterschrift einer sorgeberechtigten Person</div>
+  </div>
+</div>
+</body>
+</html>

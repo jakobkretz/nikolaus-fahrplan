@@ -55,6 +55,7 @@ th{text-align:left;font-size:13px;color:var(--mute);font-weight:600;border-botto
 td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
 td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .q{font-size:13px;white-space:nowrap}
+dialog#pwDlg{max-width:440px;width:calc(100% - 32px);border:1px solid var(--line);border-radius:12px;padding:20px;background:var(--bg);color:var(--ink)}dialog#pwDlg::backdrop{background:#0008}dialog#pwDlg h3{margin:0 0 6px}#pwMsg{color:var(--warn);font-weight:700;font-size:14px;min-height:1.2em;margin-top:8px}
 .moved{font-size:13px;margin:4px 0}.moved .chip{margin:0 0 2px}.moved .muted{font-size:13px}.moved button{margin-top:4px}
 .q.ok{color:var(--ok)}.q.bad{color:var(--warn);font-weight:700}.q.mid{color:var(--mute)}
 .muted{color:var(--mute);font-size:14px}
@@ -131,7 +132,7 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:3px;font:700 12px F
       <label for="sOrt">Standard-Ort (gilt, wenn bei einer Familie kein Ort steht)</label>
       <input id="sOrt" data-set="ort" placeholder="z. B. 12345 Musterdorf">
       <p class="note" id="prepEx"></p>
-      <details style="margin-top:14px"><summary><b>Daten sichern oder übertragen</b></summary>
+      <details style="margin-top:14px" id="localBk"><summary><b>Daten sichern oder übertragen</b></summary>
         <p class="note">Die Daten bleiben in diesem Browser gespeichert. Zum Sichern oder für ein anderes Gerät: kopieren und dort einfügen.</p>
         <div class="btns"><button type="button" class="ghost small" id="bkCopy">Sicherung kopieren</button></div>
         <label for="bkIn">Sicherung einfügen</label><textarea id="bkIn" placeholder="{&quot;teams&quot;: …}"></textarea>
@@ -176,7 +177,7 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:3px;font:700 12px F
 </section>
 
 <section id="sec-planung" hidden>
-  <div class="btns" style="margin:0 0 16px"><button id="replan">Routen neu planen</button><button class="ghost out" id="printAll">Alle Routen drucken</button><button class="ghost out" id="csvAll">Excel-Export</button><span class="muted" id="planMsg"></span></div>
+  <div class="btns" style="margin:0 0 16px"><button id="replan">Routen neu planen</button><button class="ghost out" id="printAll">Alle Routen drucken</button><button class="ghost out" id="csvAll">Excel-Export (verschlüsselt)</button><button class="ghost out" id="csvOpen" title="Verschlüsselten Excel-Export mit Passwort öffnen">Export öffnen</button><input type="file" id="csvFile" accept=".enc" hidden><span class="muted" id="planMsg"></span></div>
   <div id="planWarn"></div>
   <div class="sum" id="sum"></div>
   <div class="plan">
@@ -206,9 +207,9 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:3px;font:700 12px F
       </form>
       <div class="panel" style="margin-top:16px">
         <h3>Backup</h3>
-        <p class="note">Alle Touren als eine Datei sichern, z. B. nach dem Nikolausabend. Beim Einspielen wird der aktuelle Stand komplett durch die Sicherung ersetzt.</p>
-        <div class="btns"><a class="ghost small" href="api/backup" id="bkDown" style="display:inline-grid;place-items:center;min-height:36px;padding:4px 12px;border-radius:8px;border:1px solid color-mix(in srgb,var(--ink) 25%,transparent);color:var(--ink);font-weight:700;text-decoration:none">Backup herunterladen</a></div>
-        <label for="bkFile">Backup einspielen</label><input type="file" id="bkFile" accept=".json,application/json">
+        <p class="note">Alle Touren als eine Datei sichern, z. B. nach dem Nikolausabend. Die Datei wird mit einem Passwort verschlüsselt, das du beim Herunterladen festlegst. Ohne dieses Passwort lässt sie sich nicht mehr öffnen, bitte gut aufbewahren. Beim Einspielen wird der aktuelle Stand komplett durch die Sicherung ersetzt.</p>
+        <div class="btns"><button type="button" class="ghost small" id="bkDown">Backup verschlüsselt herunterladen</button><span class="muted" id="bkDMsg"></span></div>
+        <label for="bkFile">Backup einspielen</label><input type="file" id="bkFile" accept=".enc,.json,application/json">
         <div class="btns"><button type="button" class="ghost small" id="bkRestore" disabled>Einspielen</button><span class="muted" id="bkRMsg"></span></div>
       </div>
     </div>
@@ -216,6 +217,13 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:3px;font:700 12px F
 </section>
 </main>
 <div id="print"></div>
+<dialog id="pwDlg" aria-labelledby="pwTitle"><form method="dialog" id="pwForm">
+  <h3 id="pwTitle"></h3><p class="note" id="pwText" style="margin-top:0"></p>
+  <label for="pw1">Passwort</label><input type="password" id="pw1" autocomplete="new-password">
+  <div id="pw2Box"><label for="pw2">Passwort wiederholen</label><input type="password" id="pw2" autocomplete="new-password"></div>
+  <p id="pwMsg" role="alert"></p>
+  <div class="btns"><button type="submit" id="pwOk">OK</button><button type="button" class="ghost" id="pwCancel">Abbrechen</button></div>
+</form></dialog>
 <script src="vendor/qrcode.js"></script>
 <script>
 {
@@ -404,11 +412,30 @@ function routesNow(){const F=stopsOf();return S.teams.map((t,i)=>{const ids=(S.p
 function printTeams(which){if(!S.plan){$('planMsg').textContent='Bitte zuerst planen.';return}const title=SRV&&TINFO?TINFO.name+(TINFO.date?', '+dDE(TINFO.date):''):'Nikolaus-Fahrplan';
   $('print').innerHTML=routesNow().filter(r=>which==null||r.i===which).map(r=>`<div class="sheet"><div class="qrs">${window.qrcode?navi(r.t,r.ids,r.F).map(l=>`<figure>${qrSvg(l.u)}<figcaption>${esc(l.label)}</figcaption></figure>`).join(''):''}</div><h1>${esc(r.t.name)}${r.t.members?' · '+esc(r.t.members):''}</h1><p>${esc(title)} · Start ${esc(r.t.time||'17:00')}${r.t.start?' ab '+esc(r.t.start):''} · ${r.ids.length} Familien, ${r.ids.reduce((a,id)=>a+(+r.F[id].kids||0),0)} Kinder · Ende ca. ${hm(r.s.end)}</p><table><thead><tr><th>Nr.</th><th>Uhrzeit</th><th>Familie</th><th>Adresse</th><th>Kinder</th><th>Wunschzeit</th><th>Kinder-Namen und Hinweise</th><th>Vorjahr</th><th class="box">✓</th></tr></thead><tbody>${r.s.out.map((o,n)=>{const f=r.F[o.id];return`<tr><td>${n+1}</td><td>${hm(o.eta)}</td><td>${esc(f.name)}</td><td>${esc(f.addr)}</td><td>${esc(f.kids)}</td><td>${esc(f.wish||'')}${f.hard&&f.wish?' <b>(Pflicht)</b>':''}</td><td>${esc(f.note||'')}</td><td>${(()=>{const pt=prevTeam(f);return [pt?(pt.id===r.t.id?'gleiches Team':'<b>anderes Team</b> ('+esc(pt.name)+')'):'',histOf(f).length?'<b>Früher:</b> '+esc(histTxt(f)):''].filter(Boolean).join('<br>')})()}</td><td></td></tr>`}).join('')}</tbody></table></div>`).join('');
   window.print()}
+/* ---------- Encrypted files ---------- */
+// Backups and exports leave the app only encrypted: AES-256-GCM with a key derived from a password (PBKDF2-SHA256).
+const ENC_APP='nikolaus-fahrplan-verschluesselt',ENC_ITER=600000;
+const b64=u=>{let t='';for(let i=0;i<u.length;i+=0x8000)t+=String.fromCharCode(...u.subarray(i,i+0x8000));return btoa(t)};
+const unb64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+async function encKey(pw,salt,iter){if(!window.crypto?.subtle)throw new Error('Verschlüsseln geht nur über HTTPS.');const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt,iterations:iter},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function encrypt(text,pw,kind){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:new TextEncoder().encode(ENC_APP+'|1|'+kind)},await encKey(pw,salt,ENC_ITER),new TextEncoder().encode(text));return JSON.stringify({app:ENC_APP,v:1,kind,kdf:'PBKDF2-SHA256',iter:ENC_ITER,salt:b64(salt),iv:b64(iv),data:b64(new Uint8Array(ct))})}
+const encInfo=t=>{try{const o=JSON.parse(t);return o&&o.app===ENC_APP&&o.v===1?o:null}catch(e){return null}};
+async function decrypt(o,pw){const iter=Math.min(Math.max(+o.iter||0,100000),5e6);const k=await encKey(pw,unb64(o.salt),iter);try{return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(o.iv),additionalData:new TextEncoder().encode(ENC_APP+'|1|'+o.kind)},k,unb64(o.data)))}catch(e){throw new Error('Falsches Passwort oder beschädigte Datei.')}}
+function saveFile(text,name,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+const fileName=t=>String(t).replace(/[^\wäöüÄÖÜß -]/g,'').trim()||'nikolaus';
+// Ask for a password in a dialog. confirm: new password (typed twice, at least 10 characters).
+function askPw(title,text,confirm){return new Promise(done=>{const d=$('pwDlg');$('pwTitle').textContent=title;$('pwText').textContent=text;$('pw2Box').hidden=!confirm;$('pw1').autocomplete=confirm?'new-password':'current-password';$('pw1').value=$('pw2').value='';$('pwMsg').textContent='';
+  const finish=v=>{$('pwForm').onsubmit=null;$('pwCancel').onclick=null;d.onclose=null;if(d.open)d.close();$('pw1').value=$('pw2').value='';done(v)};
+  $('pwForm').onsubmit=e=>{e.preventDefault();const p=$('pw1').value;if(confirm&&p.length<10){$('pwMsg').textContent='Bitte mindestens 10 Zeichen.';return}if(confirm&&p!==$('pw2').value){$('pwMsg').textContent='Die Passwörter stimmen nicht überein.';return}if(!p){$('pwMsg').textContent='Bitte Passwort eingeben.';return}finish(p)};
+  $('pwCancel').onclick=()=>finish(null);d.onclose=()=>finish(null);d.showModal();$('pw1').focus()})}
 function csv(){if(!S.plan){$('planMsg').textContent='Bitte zuerst planen.';return}const q=v=>{let t=String(v??'');if(/^[=+\-@\t\r]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"'};const rows=[['Team','Besetzung','Nr','Uhrzeit','Familie','Adresse','Kinder','Wunschzeit','Notiz','Vorjahr','Anmerkung nach dem Besuch','Frühere Anmerkungen']];routesNow().forEach(r=>r.s.out.forEach((o,n)=>{const f=r.F[o.id];const pt=prevTeam(f);rows.push([r.t.name,r.t.members,n+1,hm(o.eta),f.name,f.addr,f.kids,f.wish+(f.hard&&f.wish?' (Pflicht)':''),f.note,pt?(pt.id===r.t.id?'gleiches Team':'anderes Team ('+pt.name+')'):'',f.after||'',histTxt(f)])}));
-  const blob=new Blob(['﻿'+rows.map(r=>r.map(q).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=((SRV&&TINFO?TINFO.name:'nikolaus-routen').replace(/[^\wäöüÄÖÜß -]/g,'')||'routen')+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+  const text='﻿'+rows.map(r=>r.map(q).join(';')).join('\r\n');const name=fileName(SRV&&TINFO?TINFO.name:'nikolaus-routen');askPw('Excel-Export verschlüsseln','Die Datei enthält Namen und Adressen. Lege ein Passwort fest. Öffnen kannst du sie später hier unter „Export öffnen“.',true).then(async pw=>{if(!pw)return;try{saveFile(await encrypt(text,pw,'csv'),name+' (verschlüsselt).enc','application/octet-stream');$('planMsg').textContent='Verschlüsselter Export gespeichert.'}catch(e){$('planMsg').textContent=e.message}})}
 let rArm=false;$('bkFile').onchange=()=>{rArm=false;$('bkRestore').disabled=!$('bkFile').files[0];$('bkRestore').textContent='Einspielen';$('bkRMsg').textContent=''};
-$('bkRestore').onclick=async()=>{const f=$('bkFile').files[0];if(!f)return;if(!rArm){rArm=true;$('bkRestore').textContent='Wirklich alles ersetzen?';return}rArm=false;$('bkRestore').textContent='Einspielen';try{const txt=await f.text();JSON.parse(txt);const r=await fetch('api/restore',{method:'POST',headers:{'Content-Type':'application/json'},body:txt});const j=await r.json();if(!r.ok)throw new Error(j.error);$('bkRMsg').textContent=`${j.tours} Touren eingespielt.`;clearTimeout(tmr);tmr=0;pend=false;const l=await api('api/tours');if(l[0])await openTour(l[0].id,true);rTours()}catch(e){$('bkRMsg').textContent=e.message&&!/JSON/.test(e.message)?e.message:'Das ist keine gültige Sicherung.'}};
+$('bkRestore').onclick=async()=>{const f=$('bkFile').files[0];if(!f)return;if(!rArm){rArm=true;$('bkRestore').textContent='Wirklich alles ersetzen?';return}rArm=false;$('bkRestore').textContent='Einspielen';try{let txt=await f.text();const enc=encInfo(txt);if(enc){if(enc.kind!=='backup')throw new Error('Das ist ein Excel-Export, kein Backup. Öffnen unter Planung, „Export öffnen“.');const pw=await askPw('Backup öffnen','Passwort, mit dem das Backup verschlüsselt wurde.',false);if(!pw){$('bkRMsg').textContent='Abgebrochen.';return}txt=await decrypt(enc,pw)}JSON.parse(txt);const r=await fetch('api/restore',{method:'POST',headers:{'Content-Type':'application/json'},body:txt});const j=await r.json();if(!r.ok)throw new Error(j.error);$('bkRMsg').textContent=`${j.tours} Touren eingespielt.`;clearTimeout(tmr);tmr=0;pend=false;const l=await api('api/tours');if(l[0])await openTour(l[0].id,true);rTours()}catch(e){$('bkRMsg').textContent=e.message&&!/JSON/.test(e.message)?e.message:'Das ist keine gültige Sicherung.'}};
 $('printAll').onclick=()=>printTeams(null);$('csvAll').onclick=csv;
+$('bkDown').onclick=async()=>{const pw=await askPw('Backup verschlüsseln','Lege ein Passwort für das Backup fest. Ohne dieses Passwort lässt es sich nicht mehr einspielen.',true);if(!pw)return;$('bkDMsg').textContent='Wird verschlüsselt …';try{const r=await fetch('api/backup');if(!r.ok)throw new Error('Backup konnte nicht geladen werden.');saveFile(await encrypt(await r.text(),pw,'backup'),'nikolaus-backup-'+new Date().toISOString().slice(0,10)+'.enc','application/octet-stream');$('bkDMsg').textContent='Gespeichert.'}catch(e){$('bkDMsg').textContent=e.message}};
+$('csvOpen').onclick=()=>$('csvFile').click();
+$('csvFile').onchange=async()=>{const f=$('csvFile').files[0];$('csvFile').value='';if(!f)return;const o=encInfo(await f.text());if(!o||o.kind!=='csv'){$('planMsg').textContent='Das ist kein verschlüsselter Excel-Export.';return}const pw=await askPw('Export öffnen','Passwort, mit dem der Export verschlüsselt wurde. Die entschlüsselte Datei ist ungeschützt: nach Gebrauch bitte löschen.',false);if(!pw)return;try{saveFile(await decrypt(o,pw),f.name.replace(/( \(verschlüsselt\))?\.enc$/i,'')+'.csv','text/csv;charset=utf-8');$('planMsg').textContent='Entschlüsselt. Datei nach Gebrauch bitte löschen.'}catch(e){$('planMsg').textContent=e.message}};
 if(FRAMED)document.head.insertAdjacentHTML('beforeend','<style>.out{display:none}</style>');
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.qr!=null){const box=$('qr'+d.qr);if(box.hidden){const r=routesNow()[+d.qr];box.innerHTML=window.qrcode?navi(r.t,r.ids,r.F).map(l=>`<figure>${qrSvg(l.u)}<figcaption>${esc(l.label)}</figcaption></figure>`).join(''):'QR-Codes konnten nicht geladen werden.'}box.hidden=!box.hidden}
@@ -420,7 +447,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
 const boot=o=>{if(o&&o.streets){ORT=o;IDX={};for(const k in o.streets)IDX[norm(k)]=k;for(const k in o.addr)IDX[norm(k)]=IDX[norm(k)]||k;const a=[];for(const k in o.addr)for(const n in o.addr[k])a.push(o.addr[k][n]);CENTER=a.length?[a.reduce((s,p)=>s+p[0],0)/a.length,a.reduce((s,p)=>s+p[1],0)/a.length]:null;if(!stored){S=fresh();S.plan=plan()}}else{LIVE=true;loadLeaflet(false)}show()};
 function loadLeaflet(local){const c=document.createElement('link');c.rel='stylesheet';c.href=local?'vendor/leaflet.css':'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css';document.head.appendChild(c);const j=document.createElement('script');j.src=local?'vendor/leaflet.js':'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';j.onload=()=>{if(tab()==='planung')rPlan()};document.head.appendChild(j)}
 async function openTour(id,discard){if(TOUR&&!discard&&(saving||tmr||pend)){clearTimeout(tmr);tmr=0;while(saving)await new Promise(r=>setTimeout(r,100));if(!(await flushSrv())&&!conflict){status('Speichern fehlgeschlagen. Tour wurde nicht gewechselt.');return}}conflict=false;pend=false;const t=await api('api/tours/'+id);TOUR=t.id;TINFO=t;S={...empty(),...t.data,set:{...empty().set,...(t.data.set||{})},geo:t.data.geo||{}};const rmk=t.remarks||{};S.fams.forEach(f=>{f.after=rmk[f.id]||''});HIST=t.history||[];if(!t.data.teams)S.teams=empty().teams;try{localStorage.setItem('nikolaus-tour',String(TOUR))}catch(e){}fitKey='';status('Gespeichert.');render()}
-api('api/tours').then(async list=>{SRV=true;LIVE=true;$('navTouren').hidden=false;loadLeaflet(true);let id=null;try{id=+localStorage.getItem('nikolaus-tour')}catch(e){}if(!list.some(t=>t.id===id))id=list[0]?.id;if(!id){const y=new Date().getFullYear();id=(await api('api/tours',{method:'POST',body:{name:'Nikolaus '+y,date:y+'-12-05',data:empty()}})).id}await openTour(id);show()}).catch(()=>{
+api('api/tours').then(async list=>{SRV=true;$('localBk').hidden=true;LIVE=true;$('navTouren').hidden=false;loadLeaflet(true);let id=null;try{id=+localStorage.getItem('nikolaus-tour')}catch(e){}if(!list.some(t=>t.id===id))id=list[0]?.id;if(!id){const y=new Date().getFullYear();id=(await api('api/tours',{method:'POST',body:{name:'Nikolaus '+y,date:y+'-12-05',data:empty()}})).id}await openTour(id);show()}).catch(()=>{
 fetch('ort.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(boot).catch(()=>boot(null));
 status('Lädt gespeicherte Daten …');
 const wait=setTimeout(()=>status('Nur auf diesem Gerät gespeichert.'),10000);

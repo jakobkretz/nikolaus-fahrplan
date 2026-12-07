@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Routenplaner für Nikolaus-Besuche: Teams, Anmeldungen, automatische Routen, Tour-Archiv, Ausdruck.",
   "main": "server.js",
-  "scripts": { "start": "node --disable-warning=ExperimentalWarning server.js" },
+  "scripts": { "start": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning server.js" },
   "engines": { "node": ">=22.13" },
   "license": "MIT"
 }
