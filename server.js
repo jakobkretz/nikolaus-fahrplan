@@ -64,23 +64,35 @@ function authorized(req) {
 
 // Nominatim allows at most one request per second: queue them, cache every answer.
 let geoChain = Promise.resolve(), lastGeo = 0;
-function geocode(q) {
-  const key = q.trim().toLowerCase();
+function nominatim(key, url, pick) {
   const hit = db.prepare('SELECT result, at FROM geocache WHERE q = ?').get(key);
   if (hit && (hit.result !== 'null' || Date.now() - hit.at < 7 * 864e5)) return Promise.resolve(JSON.parse(hit.result));
   const job = geoChain.then(async () => {
     const wait = lastGeo + 1100 - Date.now(); if (wait > 0) await new Promise(r => setTimeout(r, wait));
     lastGeo = Date.now();
-    const url = `${NOMINATIM}/search?format=jsonv2&addressdetails=1&limit=1&accept-language=de&q=${encodeURIComponent(q)}`;
     const r = await fetch(url, { headers: { 'User-Agent': `nikolaus-fahrplan/1.0${CONTACT ? ' (' + CONTACT + ')' : ''}` } });
     if (!r.ok) throw new Error('nominatim ' + r.status);
-    const h = (await r.json())[0];
-    const out = h ? { ll: [+(+h.lat).toFixed(6), +(+h.lon).toFixed(6)], q: h.address?.house_number ? 'ok' : 'street', road: h.address?.road || h.address?.pedestrian || '' } : null;
+    const out = pick(await r.json());
     db.prepare('INSERT OR REPLACE INTO geocache (q, result, at) VALUES (?, ?, ?)').run(key, JSON.stringify(out), Date.now());
     return out;
   });
   geoChain = job.catch(() => {});
   return job;
+}
+function geocode(q) {
+  return nominatim(q.trim().toLowerCase(), `${NOMINATIM}/search?format=jsonv2&addressdetails=1&limit=1&accept-language=de&q=${encodeURIComponent(q)}`, j => {
+    const h = j[0];
+    return h ? { ll: [+(+h.lat).toFixed(6), +(+h.lon).toFixed(6)], q: h.address?.house_number ? 'ok' : 'street', road: h.address?.road || h.address?.pedestrian || '' } : null;
+  });
+}
+// Address at a map point, e.g. after a marker was dragged. Cached per ~1 m grid cell.
+function reverse(lat, lon) {
+  const la = lat.toFixed(5), lo = lon.toFixed(5);
+  return nominatim(`rev:${la},${lo}`, `${NOMINATIM}/reverse?format=jsonv2&addressdetails=1&zoom=18&accept-language=de&lat=${la}&lon=${lo}`, h => {
+    const a = h && h.address;
+    if (!a) return null;
+    return { road: a.road || a.pedestrian || a.footway || a.path || '', no: a.house_number || '', plz: a.postcode || '', city: a.city || a.town || a.village || a.municipality || '' };
+  });
 }
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon' };
@@ -152,6 +164,11 @@ const server = http.createServer(async (req, res) => {
       const q = String(url.searchParams.get('q') || '').slice(0, 300);
       if (!q.trim()) return send(res, 400, { error: 'q fehlt' });
       return send(res, 200, { result: await geocode(q) });
+    }
+    if (p === '/api/reverse') {
+      const la = url.searchParams.get('lat'), lo = url.searchParams.get('lon'), lat = +la, lon = +lo;
+      if (!la || !lo || !(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) return send(res, 400, { error: 'lat/lon fehlt' });
+      return send(res, 200, { result: await reverse(lat, lon) });
     }
     if (p.startsWith('/api/')) return send(res, 404, { error: 'not found' });
     if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, { error: 'method' });
