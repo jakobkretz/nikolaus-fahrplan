@@ -231,15 +231,22 @@ const handler = async (req, res) => {
     send(res, 500, { error: 'Serverfehler' });
   }
 };
-let server;
+let server, pq = false;
 if (TLS_CERT || TLS_KEY) {
   let tls;
   try { tls = { cert: fs.readFileSync(TLS_CERT), key: fs.readFileSync(TLS_KEY) }; }
   catch (e) { console.error(`Zertifikat (TLS_CERT) oder Schlüssel (TLS_KEY) kann nicht gelesen werden: ${e.message}`); process.exit(1); }
-  server = https.createServer(tls, handler);
+  // TLS 1.3 only. Key exchange prefers the hybrid post-quantum group X25519MLKEM768 (ML-KEM-768 plus X25519),
+  // so recorded traffic stays safe against later quantum computers; older clients fall back to X25519 or P-256.
+  const opts = { ...tls, minVersion: 'TLSv1.3', ecdhCurve: 'X25519MLKEM768:X25519:P-256:P-384' };
+  try { server = https.createServer(opts, handler); pq = true; }
+  catch (e) {
+    console.warn(`Hinweis: Diese Node.js-Version kann keinen Post-Quanten-Schlüsselaustausch (${e.message}). Bitte Node.js 24 oder neuer verwenden.`);
+    server = https.createServer({ ...tls, minVersion: 'TLSv1.3' }, handler);
+  }
 } else server = http.createServer(handler);
 server.listen(PORT, () => {
-  console.log(`Nikolaus-Fahrplan läuft auf ${TLS_CERT ? 'https' : 'http'}://localhost:${PORT} (mit Passwort)`);
+  console.log(`Nikolaus-Fahrplan läuft auf ${TLS_CERT ? 'https' : 'http'}://localhost:${PORT} (mit Passwort${pq ? ', HTTPS mit Post-Quanten-Schlüsselaustausch' : ''})`);
   if (!TLS_CERT) console.warn('Hinweis: ohne HTTPS. Das ist nur hinter einem Reverse Proxy mit HTTPS in Ordnung (z. B. Caddy oder Traefik), sonst bitte TLS_CERT und TLS_KEY setzen.');
 });
 process.on('SIGTERM', () => server.close(() => { db.close(); process.exit(0); }));
