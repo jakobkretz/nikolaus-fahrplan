@@ -9,14 +9,16 @@ services:
       # Passwort für den Zugang (Benutzername beliebig), mindestens 10 Zeichen. Pflicht.
       # Wird aus der Datei .env neben dieser Datei gelesen: APP_PASSWORD=...
       APP_PASSWORD: ${APP_PASSWORD:?Bitte APP_PASSWORD in .env setzen}
-      # HTTPS direkt im Container: Zertifikat und Schlüssel ins Volume legen und diese Pfade setzen.
+      # HTTPS direkt im Container: Zertifikat und Schlüssel in den Datenordner legen und die Pfade
+      # im Container setzen, z. B. TLS_CERT_IN_CONTAINER=/data/tls/cert.pem in .env.
       # Hinter einem Reverse Proxy mit HTTPS (Caddy, Traefik) leer lassen.
       TLS_CERT: ${TLS_CERT_IN_CONTAINER:-}
       TLS_KEY: ${TLS_KEY_IN_CONTAINER:-}
       # Kontakt für die OpenStreetMap-Adresssuche (empfohlen laut Nominatim-Richtlinie)
       NOMINATIM_CONTACT: ""
     volumes:
-      - nikolaus-data:/data
+      # Standard: Docker-Volume. Mit DATA_PATH=./data in .env nutzt der Container denselben Ordner wie `npm start`.
+      - ${DATA_PATH:-nikolaus-data}:/data
 
 volumes:
   nikolaus-data:

@@ -30,7 +30,17 @@ echo "APP_PASSWORD=$(openssl rand -base64 18)" > .env
 docker compose up -d --build
 ```
 
-Danach läuft die App auf Port 3000. Benutzername beliebig, Passwort aus `.env`. Die Datenbank liegt im Docker-Volume `nikolaus-data` und bleibt bei Updates erhalten. Im Netz bitte nur über HTTPS anbieten: entweder hinter einem Reverse Proxy (Caddy, Traefik) oder mit eigenem Zertifikat über `TLS_CERT_IN_CONTAINER` und `TLS_KEY_IN_CONTAINER` (Pfade im Container, z. B. `/data/tls/cert.pem`).
+Danach läuft die App auf Port 3000. Benutzername beliebig, Passwort aus `.env`. Die Datenbank liegt im Docker-Volume `nikolaus-data` und bleibt bei Updates erhalten.
+
+Wer die App vorher mit `npm start` betrieben hat und denselben Datenordner samt Zertifikat weiter nutzen will, ergänzt in `.env` (vorher `npm start` beenden, beide gleichzeitig gehen nicht):
+
+```bash
+DATA_PATH=./data
+TLS_CERT_IN_CONTAINER=/data/tls/cert.pem
+TLS_KEY_IN_CONTAINER=/data/tls/key.pem
+```
+
+Dann läuft die App unter https://localhost:3000. Stoppen mit `docker compose down`, Logs mit `docker compose logs -f`. Im Netz bitte nur über HTTPS anbieten: entweder hinter einem Reverse Proxy (Caddy, Traefik) oder mit eigenem Zertifikat über `TLS_CERT_IN_CONTAINER` und `TLS_KEY_IN_CONTAINER` (Pfade im Container, z. B. `/data/tls/cert.pem`).
 
 Ohne Compose:
 
