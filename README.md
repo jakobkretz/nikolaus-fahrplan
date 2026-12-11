@@ -120,4 +120,8 @@ docker cp nikolaus-fahrplan:/data/nikolaus.db ./nikolaus-backup.db   # unverschl
 
 ## Lizenz
 
-MIT
+[PolyForm Noncommercial 1.0.0](LICENSE): Der Code ist öffentlich und darf für nicht-kommerzielle Zwecke frei genutzt, verändert und weitergegeben werden, z. B. privat, von Vereinen, Kirchengemeinden, Schulen oder Gemeinden. Kommerzielle Nutzung, etwa der Verkauf der App oder ein bezahlter Dienst darauf, ist nicht erlaubt. Wer die App kommerziell nutzen möchte, fragt bitte vorher nach.
+
+Weil kommerzielle Nutzung ausgeschlossen ist, ist das eine „Source-available“-Lizenz und keine Open-Source-Lizenz im Sinne der OSI.
+
+Die mitgelieferten Bibliotheken in `public/vendor` behalten ihre eigenen Lizenzen (Leaflet: BSD-2-Clause, qrcode-generator: MIT, Schriften Figtree und Grenze Gotisch: SIL Open Font License).
