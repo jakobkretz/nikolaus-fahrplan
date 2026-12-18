@@ -38,9 +38,11 @@ function migrateRemarks() {
   for (const t of db.prepare('SELECT id, data FROM tours').all()) {
     let d; try { d = JSON.parse(t.data); } catch { continue; }
     const fams = Array.isArray(d?.fams) ? d.fams : [];
-    if (!fams.some(f => f && 'after' in f)) continue;
-    for (const f of fams) if (f && f.after && String(f.after).trim()) db.prepare('INSERT OR IGNORE INTO remarks (tour, fam, text, updated) VALUES (?, ?, ?, ?)').run(t.id, String(f.id), String(f.after).trim().slice(0, 500), Date.now());
-    d.fams = fams.map(f => { if (!f || typeof f !== 'object') return f; const { after, ...rest } = f; return rest; });
+    const obj = f => f && typeof f === 'object';
+    if (!fams.some(f => obj(f) && 'after' in f)) continue;
+    for (const f of fams) if (obj(f) && f.id != null && f.after && String(f.after).trim()) db.prepare('INSERT OR IGNORE INTO remarks (tour, fam, text, updated) VALUES (?, ?, ?, ?)').run(t.id, String(f.id), String(f.after).trim().slice(0, 500), Date.now());
+    // A family without id cannot get a row in remarks: leave its text where it is.
+    d.fams = fams.map(f => { if (!obj(f) || f.id == null) return f; const { after, ...rest } = f; return rest; });
     db.prepare('UPDATE tours SET data = ? WHERE id = ?').run(JSON.stringify(d), t.id);
   }
 }
@@ -73,10 +75,11 @@ const SECURITY_HEADERS = {
   'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
 };
 // The page has one inline <script>; allow exactly that script by its hash, plus scripts from this server.
+// Browsers hash the text after turning CRLF into LF, so do the same (e.g. a Windows checkout).
 // Styles stay 'unsafe-inline': the page and Leaflet set style attributes in generated HTML.
 function htmlCsp(html) {
   const hashes = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]
-    .map(m => `'sha256-${crypto.createHash('sha256').update(m[1], 'utf8').digest('base64')}'`);
+    .map(m => `'sha256-${crypto.createHash('sha256').update(m[1].replace(/\r\n?/g, '\n'), 'utf8').digest('base64')}'`);
   return [
     "default-src 'self'",
     `script-src 'self' ${hashes.join(' ')}`.trim(),
@@ -95,11 +98,20 @@ const send = (res, code, body, type = 'application/json; charset=utf-8') => {
   res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-store' });
   res.end(type.startsWith('application/json') ? JSON.stringify(body) : body);
 };
+// Errors carry a status and never the body text: a JSON error message may quote names and addresses.
+const httpError = (status, msg) => Object.assign(new Error(msg), { status });
 const readBody = (req, limit = 5e6) => new Promise((ok, fail) => {
   let n = 0; const chunks = [];
-  req.on('data', c => { n += c.length; if (n > limit) { fail(new Error('too large')); req.destroy(); } else chunks.push(c); });
-  req.on('end', () => { try { ok(chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : {}); } catch (e) { fail(e); } });
+  req.on('data', c => { n += c.length; if (n > limit) { fail(httpError(413, 'Daten zu groß.')); req.destroy(); } else chunks.push(c); });
+  req.on('end', () => { try { ok(chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : {}); } catch { fail(httpError(400, 'Ungültige Daten.')); } });
+  req.on('error', () => fail(httpError(400, 'Übertragung abgebrochen.')));
 });
+// Tour data must be an object; remarks never live in it (they have their own table).
+function tourData(d) {
+  if (!d || typeof d !== 'object' || Array.isArray(d)) throw httpError(400, 'Ungültige Tourdaten.');
+  if (Array.isArray(d.fams)) d.fams = d.fams.map(f => { if (!f || typeof f !== 'object') return f; const { after, ...rest } = f; return rest; });
+  return JSON.stringify(d);
+}
 const summary = r => { let fams = 0, kids = 0, teams = 0; try { const d = JSON.parse(r.data); fams = d.fams?.length || 0; kids = (d.fams || []).reduce((a, f) => a + (+f.kids || 0), 0); teams = d.teams?.length || 0; } catch {} return { id: r.id, name: r.name, date: r.date, created: r.created, updated: r.updated, rev: r.rev, fams, kids, teams }; };
 
 function authorized(req) {
@@ -111,6 +123,15 @@ function authorized(req) {
 }
 
 // Slow down password guessing: after 10 wrong tries from one address, refuse that address for 15 minutes.
+// IPv6 clients usually own a whole /64, so count the /64 as one address.
+function lockKey(ip) {
+  ip = String(ip).replace(/^::ffff:(?=\d+\.\d+\.\d+\.\d+$)/, '');
+  if (!ip.includes(':')) return ip;
+  const [head, tail = ''] = ip.split('%')[0].split('::');
+  const h = head ? head.split(':') : [], t = tail ? tail.split(':') : [];
+  const full = ip.includes('::') ? [...h, ...Array(Math.max(0, 8 - h.length - t.length)).fill('0'), ...t] : h;
+  return full.slice(0, 4).map(g => parseInt(g, 16) || 0).map(g => g.toString(16)).join(':') + '::/64';
+}
 const failed = new Map();
 const blocked = ip => { const f = failed.get(ip); return !!f && f.n >= 10 && Date.now() - f.at < 15 * 60e3; };
 function noteFailure(ip) {
@@ -119,6 +140,8 @@ function noteFailure(ip) {
   failed.set(ip, { n: fresh ? 1 : f.n + 1, at: Date.now() });
   // Forget only expired entries; clearing everything would let someone with many addresses reset the lock.
   if (failed.size > 10000) for (const [k, v] of failed) if (Date.now() - v.at > 15 * 60e3) failed.delete(k);
+  // Still too many (a flood of fresh addresses): drop the oldest, so memory stays bounded.
+  while (failed.size > 10000) failed.delete(failed.keys().next().value);
 }
 
 // Address lookups are cached in the database. Drop every cached lookup that no tour needs any more,
@@ -148,21 +171,24 @@ function pruneGeocache() {
 pruneGeocache();
 
 // Nominatim allows at most one request per second: queue them, cache every answer.
-let geoChain = Promise.resolve(), lastGeo = 0;
+let geoChain = Promise.resolve(), lastGeo = 0, geoQueued = 0;
 function nominatim(key, url, pick) {
   const hit = db.prepare('SELECT result, at FROM geocache WHERE q = ?').get(key);
-  if (hit && (hit.result !== 'null' || Date.now() - hit.at < 7 * 864e5)) return Promise.resolve(JSON.parse(hit.result));
+  if (hit && (hit.result !== 'null' || Date.now() - hit.at < 7 * 864e5)) { try { return Promise.resolve(JSON.parse(hit.result)); } catch {} }
+  // At one lookup per second, a long queue only means waiting minutes; the page retries later anyway.
+  if (geoQueued >= 50) return Promise.reject(httpError(503, 'Adresssuche ausgelastet.'));
+  geoQueued++;
   const job = geoChain.then(async () => {
     const wait = lastGeo + 1100 - Date.now(); if (wait > 0) await new Promise(r => setTimeout(r, wait));
     lastGeo = Date.now();
-    const r = await fetch(url, { headers: { 'User-Agent': `nikolaus-fahrplan/1.0${CONTACT ? ' (' + CONTACT + ')' : ''}` } });
-    if (!r.ok) throw new Error('nominatim ' + r.status);
+    const r = await fetch(url, { headers: { 'User-Agent': `nikolaus-fahrplan/1.0${CONTACT ? ' (' + CONTACT + ')' : ''}` }, signal: AbortSignal.timeout(10000) });
+    if (!r.ok) throw httpError(502, 'Adresssuche nicht erreichbar.');
     const out = pick(await r.json());
     db.prepare('INSERT OR REPLACE INTO geocache (q, result, at) VALUES (?, ?, ?)').run(key, JSON.stringify(out), Date.now());
     return out;
   });
   geoChain = job.catch(() => {});
-  return job;
+  return job.catch(e => { throw e.status ? e : httpError(502, 'Adresssuche nicht erreichbar.'); }).finally(() => { geoQueued--; });
 }
 function geocode(q) {
   return nominatim(q.trim().toLowerCase(), `${NOMINATIM}/search?format=jsonv2&addressdetails=1&limit=1&accept-language=de&q=${encodeURIComponent(q)}`, j => {
@@ -184,8 +210,11 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.
 
 // Behind a reverse proxy every request comes from the proxy's address. With TRUST_PROXY=1 the address the
 // proxy appended last to X-Forwarded-For counts instead, so one guesser cannot lock everybody out.
+// Only a proxy on this machine or in the local/Docker network may say who the client is; the port must then
+// not be reachable from elsewhere, or anyone could send a made-up X-Forwarded-For (see README, PUBLISH).
+const fromLocalNet = a => /^(::ffff:)?(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(a) || a === '::1' || /^f[cd]/i.test(a);
 const clientIp = req => {
-  if (TRUST_PROXY) { const xff = String(req.headers['x-forwarded-for'] || '').split(',').map(s => s.trim()).filter(Boolean); if (xff.length) return xff[xff.length - 1]; }
+  if (TRUST_PROXY && fromLocalNet(req.socket.remoteAddress || '')) { const xff = String(req.headers['x-forwarded-for'] || '').split(',').map(s => s.trim()).filter(Boolean); if (xff.length) return xff[xff.length - 1]; }
   return req.socket.remoteAddress || '';
 };
 // The browser sends the saved password with every request to this site, also when another website triggers it.
@@ -208,8 +237,8 @@ function sameOriginWrite(req) {
 const handler = async (req, res) => {
   for (const [k, v] of Object.entries(SECURITY_HEADERS)) res.setHeader(k, v);
   if (TLS_CERT) res.setHeader('Strict-Transport-Security', 'max-age=31536000');
-  if (req.url === '/api/health') return send(res, 200, { ok: true });
-  const ip = clientIp(req);
+  if (req.url === '/api/health') { try { db.prepare('SELECT 1').get(); return send(res, 200, { ok: true }); } catch { return send(res, 500, { ok: false }); } }
+  const ip = lockKey(clientIp(req));
   if (blocked(ip)) return send(res, 429, 'Zu viele falsche Passwörter. Bitte in 15 Minuten erneut versuchen.', 'text/plain; charset=utf-8');
   if (!authorized(req)) {
     if (req.headers.authorization) noteFailure(ip);
@@ -217,7 +246,8 @@ const handler = async (req, res) => {
   }
   failed.delete(ip);
   if (!sameOriginWrite(req)) return send(res, 403, { error: 'Anfrage von fremder Seite abgelehnt.' });
-  const url = new URL(req.url, 'http://x');
+  let url;
+  try { url = new URL(req.url, 'http://x'); } catch { return send(res, 400, { error: 'Ungültige Adresse.' }); }
   const p = url.pathname;
   try {
     if (p === '/api/tours' && req.method === 'GET')
@@ -225,7 +255,7 @@ const handler = async (req, res) => {
     if (p === '/api/tours' && req.method === 'POST') {
       const b = await readBody(req); const now = Date.now();
       const r = db.prepare('INSERT INTO tours (name, date, data, created, updated) VALUES (?, ?, ?, ?, ?)')
-        .run(String(b.name || 'Neue Tour').slice(0, 120), String(b.date || '').slice(0, 20), JSON.stringify(b.data || {}), now, now);
+        .run(String(b.name || 'Neue Tour').slice(0, 120), String(b.date || '').slice(0, 20), tourData(b.data || {}), now, now);
       return send(res, 201, { id: Number(r.lastInsertRowid) });
     }
     const rm = /^\/api\/tours\/(\d+)\/remarks\/([\w-]{1,40})$/.exec(p);
@@ -244,11 +274,13 @@ const handler = async (req, res) => {
         const b = await readBody(req);
         const row = db.prepare('SELECT rev FROM tours WHERE id = ?').get(id);
         if (!row) return send(res, 404, { error: 'not found' });
-        // Data writes carry the revision they were based on; a stale one means someone else saved in between.
-        if (b.data && b.base != null && +b.base !== row.rev) return send(res, 409, { error: 'conflict', rev: row.rev });
-        const rev = b.data ? row.rev + 1 : row.rev;
+        // Data writes must carry the revision they were based on; a stale one means someone else saved in between.
+        const data = b.data != null ? tourData(b.data) : null;
+        if (data && !Number.isInteger(b.base)) return send(res, 400, { error: 'Revision fehlt.' });
+        if (data && b.base !== row.rev) return send(res, 409, { error: 'conflict', rev: row.rev });
+        const rev = data ? row.rev + 1 : row.rev;
         db.prepare('UPDATE tours SET name = COALESCE(?, name), date = COALESCE(?, date), data = COALESCE(?, data), rev = ?, updated = ? WHERE id = ?')
-          .run(b.name != null ? String(b.name).slice(0, 120) : null, b.date != null ? String(b.date).slice(0, 20) : null, b.data ? JSON.stringify(b.data) : null, rev, Date.now(), id);
+          .run(b.name != null ? String(b.name).slice(0, 120) : null, b.date != null ? String(b.date).slice(0, 20) : null, data, rev, Date.now(), id);
         return send(res, 200, { ok: true, rev });
       }
       if (req.method === 'DELETE') {
@@ -258,12 +290,11 @@ const handler = async (req, res) => {
         pruneGeocache(); return send(res, 200, { ok: true });
       }
     }
-    if (p === '/api/backup' && req.method === 'GET') {
-      const body = JSON.stringify({ app: 'nikolaus-fahrplan', version: 1, exported: new Date().toISOString(),
+    // POST, so only the page itself can fetch it (sameOriginWrite) and it gets encrypted there before saving;
+    // opening the address in the browser does not download an unencrypted file.
+    if (p === '/api/backup' && req.method === 'POST') {
+      return send(res, 200, { app: 'nikolaus-fahrplan', version: 1, exported: new Date().toISOString(),
         tours: db.prepare('SELECT * FROM tours ORDER BY id').all(), remarks: db.prepare('SELECT * FROM remarks').all(), geocache: db.prepare('SELECT * FROM geocache').all() });
-      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store',
-        'Content-Disposition': `attachment; filename="nikolaus-backup-${new Date().toISOString().slice(0, 10)}.json"` });
-      return res.end(body);
     }
     if (p === '/api/restore' && req.method === 'POST') {
       const b = await readBody(req, 100e6);
@@ -275,7 +306,7 @@ const handler = async (req, res) => {
         const ins = db.prepare('INSERT INTO tours (id, name, date, data, created, updated, rev) VALUES (?, ?, ?, ?, ?, ?, ?)');
         for (const t of b.tours) { JSON.parse(t.data); ins.run(t.id, t.name, t.date || '', t.data, +t.created || Date.now(), +t.updated || Date.now(), (+t.rev || 0) + 1); }
         const g = db.prepare('INSERT OR REPLACE INTO geocache (q, result, at) VALUES (?, ?, ?)');
-        for (const r of b.geocache || []) if (typeof r.q === 'string') g.run(r.q, String(r.result), +r.at || Date.now());
+        for (const r of b.geocache || []) if (r && typeof r.q === 'string' && typeof r.result === 'string') { try { JSON.parse(r.result); } catch { continue; } g.run(r.q, r.result, +r.at || Date.now()); }
         const rr = db.prepare('INSERT OR REPLACE INTO remarks (tour, fam, text, updated) VALUES (?, ?, ?, ?)');
         for (const r of b.remarks || []) if (Number.isInteger(r.tour) && typeof r.fam === 'string' && typeof r.text === 'string') rr.run(r.tour, r.fam, r.text, +r.updated || Date.now());
         db.exec('COMMIT');
@@ -309,7 +340,9 @@ const handler = async (req, res) => {
       send(res, 200, html.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="nikolaus-server" content="1">'), type);
     });
   } catch (e) {
-    console.error(e);
+    if (e.status) return send(res, e.status, { error: e.message });
+    // Log only the kind of error and the route: messages of parse errors may quote family data.
+    console.error(`Serverfehler bei ${req.method} ${p}: ${e.name}${e.code ? ' ' + e.code : ''}`);
     send(res, 500, { error: 'Serverfehler' });
   }
 };
@@ -331,4 +364,8 @@ server.listen(PORT, () => {
   console.log(`Nikolaus-Fahrplan läuft auf ${TLS_CERT ? 'https' : 'http'}://localhost:${PORT} (mit Passwort${pq ? ', HTTPS mit Post-Quanten-Schlüsselaustausch' : ''})`);
   if (!TLS_CERT) console.warn('Hinweis: ohne HTTPS. Das ist nur hinter einem Reverse Proxy mit HTTPS in Ordnung (z. B. Caddy oder Traefik), sonst bitte TLS_CERT und TLS_KEY setzen.');
 });
-process.on('SIGTERM', () => server.close(() => { db.close(); process.exit(0); }));
+const stop = () => server.close(() => { db.close(); process.exit(0); });
+process.on('SIGTERM', stop);
+process.on('SIGINT', stop);
+// Last safety net: one bad request must not take the server down for every phone. Log no details (privacy).
+process.on('unhandledRejection', e => console.error(`Unerwarteter Fehler: ${e?.name || e}`));
