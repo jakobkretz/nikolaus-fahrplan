@@ -1,4 +1,5 @@
-FROM node:22-alpine
+# Node.js 24 (LTS) ships OpenSSL 3.5 with ML-KEM for the post-quantum TLS key exchange; Node 22 support ends April 2027.
+FROM node:24-alpine
 WORKDIR /app
 ENV NODE_ENV=production PORT=3000 DATA_DIR=/data
 COPY package.json server.js ./

@@ -19,6 +19,7 @@ if (PASSWORD.length < 10) {
 const NOMINATIM = (process.env.NOMINATIM_URL || 'https://nominatim.openstreetmap.org').replace(/\/$/, '');
 const CONTACT = process.env.NOMINATIM_CONTACT || '';
 const PUBLIC = path.join(__dirname, 'public');
+const TRUST_PROXY = process.env.TRUST_PROXY === '1';
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
 let db;
@@ -31,10 +32,19 @@ CREATE TABLE IF NOT EXISTS geocache (q TEXT PRIMARY KEY, result TEXT, at INTEGER
 if (!db.prepare('PRAGMA table_info(tours)').all().some(c => c.name === 'rev')) db.exec('ALTER TABLE tours ADD COLUMN rev INTEGER NOT NULL DEFAULT 0');
 // Remarks after a visit live in their own table, so several phones can write them at once without conflicts.
 db.exec('CREATE TABLE IF NOT EXISTS remarks (tour INTEGER NOT NULL, fam TEXT NOT NULL, text TEXT NOT NULL, updated INTEGER NOT NULL, PRIMARY KEY (tour, fam))');
-for (const t of db.prepare('SELECT id, data FROM tours').all()) {
-  let fams = []; try { fams = JSON.parse(t.data).fams || []; } catch {}
-  for (const f of fams) if (f.after && String(f.after).trim()) db.prepare('INSERT OR IGNORE INTO remarks (tour, fam, text, updated) VALUES (?, ?, ?, ?)').run(t.id, String(f.id), String(f.after).trim().slice(0, 500), Date.now());
+// Older tours kept remarks inside their data: move them over once and remove them from the data,
+// otherwise a remark deleted later would come back with the next start.
+function migrateRemarks() {
+  for (const t of db.prepare('SELECT id, data FROM tours').all()) {
+    let d; try { d = JSON.parse(t.data); } catch { continue; }
+    const fams = Array.isArray(d?.fams) ? d.fams : [];
+    if (!fams.some(f => f && 'after' in f)) continue;
+    for (const f of fams) if (f && f.after && String(f.after).trim()) db.prepare('INSERT OR IGNORE INTO remarks (tour, fam, text, updated) VALUES (?, ?, ?, ?)').run(t.id, String(f.id), String(f.after).trim().slice(0, 500), Date.now());
+    d.fams = fams.map(f => { if (!f || typeof f !== 'object') return f; const { after, ...rest } = f; return rest; });
+    db.prepare('UPDATE tours SET data = ? WHERE id = ?').run(JSON.stringify(d), t.id);
+  }
 }
+migrateRemarks();
 const remarksOf = id => Object.fromEntries(db.prepare('SELECT fam, text FROM remarks WHERE tour = ?').all(id).map(r => [r.fam, r.text]));
 // Earlier remarks for the families of one tour, from at most the five most recent other tours.
 function history(id) {
@@ -50,8 +60,39 @@ function history(id) {
   return out;
 }
 
+// Security headers for every response. API answers and other files get a CSP that allows nothing;
+// HTML pages get their own CSP from htmlCsp() below.
+const SECURITY_HEADERS = {
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  // Origin only, so the map tile server still sees which site asks (OSM tile policy), but never a path.
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()',
+  'Cross-Origin-Opener-Policy': 'same-origin',
+  'Cross-Origin-Resource-Policy': 'same-origin',
+  'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+};
+// The page has one inline <script>; allow exactly that script by its hash, plus scripts from this server.
+// Styles stay 'unsafe-inline': the page and Leaflet set style attributes in generated HTML.
+function htmlCsp(html) {
+  const hashes = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]
+    .map(m => `'sha256-${crypto.createHash('sha256').update(m[1], 'utf8').digest('base64')}'`);
+  return [
+    "default-src 'self'",
+    `script-src 'self' ${hashes.join(' ')}`.trim(),
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob: https://tile.openstreetmap.org",
+    "font-src 'self'",
+    "connect-src 'self'",
+    "object-src 'none'",
+    "base-uri 'none'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+  ].join('; ');
+}
+
 const send = (res, code, body, type = 'application/json; charset=utf-8') => {
-  res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+  res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-store' });
   res.end(type.startsWith('application/json') ? JSON.stringify(body) : body);
 };
 const readBody = (req, limit = 5e6) => new Promise((ok, fail) => {
@@ -76,7 +117,8 @@ function noteFailure(ip) {
   const f = failed.get(ip);
   const fresh = !f || Date.now() - f.at > 15 * 60e3;
   failed.set(ip, { n: fresh ? 1 : f.n + 1, at: Date.now() });
-  if (failed.size > 10000) failed.clear();
+  // Forget only expired entries; clearing everything would let someone with many addresses reset the lock.
+  if (failed.size > 10000) for (const [k, v] of failed) if (Date.now() - v.at > 15 * 60e3) failed.delete(k);
 }
 
 // Address lookups are cached in the database. Drop every cached lookup that no tour needs any more,
@@ -140,16 +182,41 @@ function reverse(lat, lon) {
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon' };
 
+// Behind a reverse proxy every request comes from the proxy's address. With TRUST_PROXY=1 the address the
+// proxy appended last to X-Forwarded-For counts instead, so one guesser cannot lock everybody out.
+const clientIp = req => {
+  if (TRUST_PROXY) { const xff = String(req.headers['x-forwarded-for'] || '').split(',').map(s => s.trim()).filter(Boolean); if (xff.length) return xff[xff.length - 1]; }
+  return req.socket.remoteAddress || '';
+};
+// The browser sends the saved password with every request to this site, also when another website triggers it.
+// Writing requests therefore must come from this page itself: JSON only (a plain HTML form cannot send it,
+// and fetch from elsewhere needs a CORS preflight this server never answers) and not marked cross-site.
+function sameOriginWrite(req) {
+  if (req.method === 'GET' || req.method === 'HEAD') return true;
+  if (!/^application\/json\b/i.test(req.headers['content-type'] || '')) return false;
+  const site = req.headers['sec-fetch-site'];
+  if (site && site !== 'same-origin' && site !== 'none') return false;
+  const origin = req.headers.origin;
+  if (origin) {
+    // A reverse proxy may rewrite Host; then the name the browser used is in X-Forwarded-Host.
+    const hosts = [req.headers.host, TRUST_PROXY && String(req.headers['x-forwarded-host'] || '').split(',')[0].trim()].filter(Boolean);
+    try { if (!hosts.includes(new URL(origin).host)) return false; } catch { return false; }
+  }
+  return true;
+}
+
 const handler = async (req, res) => {
+  for (const [k, v] of Object.entries(SECURITY_HEADERS)) res.setHeader(k, v);
   if (TLS_CERT) res.setHeader('Strict-Transport-Security', 'max-age=31536000');
   if (req.url === '/api/health') return send(res, 200, { ok: true });
-  const ip = req.socket.remoteAddress || '';
+  const ip = clientIp(req);
   if (blocked(ip)) return send(res, 429, 'Zu viele falsche Passwörter. Bitte in 15 Minuten erneut versuchen.', 'text/plain; charset=utf-8');
   if (!authorized(req)) {
     if (req.headers.authorization) noteFailure(ip);
     res.writeHead(401, { 'WWW-Authenticate': 'Basic realm="Nikolaus-Fahrplan", charset="UTF-8"' }); return res.end('Passwort erforderlich');
   }
   failed.delete(ip);
+  if (!sameOriginWrite(req)) return send(res, 403, { error: 'Anfrage von fremder Seite abgelehnt.' });
   const url = new URL(req.url, 'http://x');
   const p = url.pathname;
   try {
@@ -184,7 +251,12 @@ const handler = async (req, res) => {
           .run(b.name != null ? String(b.name).slice(0, 120) : null, b.date != null ? String(b.date).slice(0, 20) : null, b.data ? JSON.stringify(b.data) : null, rev, Date.now(), id);
         return send(res, 200, { ok: true, rev });
       }
-      if (req.method === 'DELETE') { db.prepare('DELETE FROM tours WHERE id = ?').run(id); db.prepare('DELETE FROM remarks WHERE tour = ?').run(id); pruneGeocache(); return send(res, 200, { ok: true }); }
+      if (req.method === 'DELETE') {
+        db.exec('BEGIN');
+        try { db.prepare('DELETE FROM tours WHERE id = ?').run(id); db.prepare('DELETE FROM remarks WHERE tour = ?').run(id); db.exec('COMMIT'); }
+        catch (e) { db.exec('ROLLBACK'); throw e; }
+        pruneGeocache(); return send(res, 200, { ok: true });
+      }
     }
     if (p === '/api/backup' && req.method === 'GET') {
       const body = JSON.stringify({ app: 'nikolaus-fahrplan', version: 1, exported: new Date().toISOString(),
@@ -208,7 +280,7 @@ const handler = async (req, res) => {
         for (const r of b.remarks || []) if (Number.isInteger(r.tour) && typeof r.fam === 'string' && typeof r.text === 'string') rr.run(r.tour, r.fam, r.text, +r.updated || Date.now());
         db.exec('COMMIT');
       } catch (e) { db.exec('ROLLBACK'); return send(res, 400, { error: 'Die Sicherung ist beschädigt.' }); }
-      pruneGeocache();
+      migrateRemarks(); pruneGeocache();
       return send(res, 200, { ok: true, tours: b.tours.length });
     }
     if (p === '/api/geocode') {
@@ -223,9 +295,19 @@ const handler = async (req, res) => {
     }
     if (p.startsWith('/api/')) return send(res, 404, { error: 'not found' });
     if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, { error: 'method' });
-    const file = path.join(PUBLIC, path.normalize(p === '/' ? '/index.html' : decodeURIComponent(p)));
+    let rel;
+    try { rel = p === '/' ? '/index.html' : decodeURIComponent(p); } catch { return send(res, 400, 'Ungültige Adresse', 'text/plain; charset=utf-8'); }
+    const file = path.join(PUBLIC, path.normalize(rel));
     if (!file.startsWith(PUBLIC + path.sep)) return send(res, 403, 'Forbidden', 'text/plain');
-    fs.readFile(file, (err, buf) => err ? send(res, 404, 'Nicht gefunden', 'text/plain') : send(res, 200, buf, MIME[path.extname(file)] || 'application/octet-stream'));
+    fs.readFile(file, (err, buf) => {
+      if (err) return send(res, 404, 'Nicht gefunden', 'text/plain; charset=utf-8');
+      const type = MIME[path.extname(file)] || 'application/octet-stream';
+      if (!type.startsWith('text/html')) return send(res, 200, buf, type);
+      const html = buf.toString('utf8');
+      res.setHeader('Content-Security-Policy', htmlCsp(html));
+      // Tells the page it comes from this server, so it never falls back to keeping data only in the browser.
+      send(res, 200, html.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="nikolaus-server" content="1">'), type);
+    });
   } catch (e) {
     console.error(e);
     send(res, 500, { error: 'Serverfehler' });
