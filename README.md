@@ -119,6 +119,7 @@ docker cp nikolaus-fahrplan:/data/nikolaus.db ./nikolaus-backup.db   # unverschl
 
 - `server.js`: Node.js-Server ohne Abhängigkeiten, SQLite über das eingebaute `node:sqlite`, Adresssuche über Nominatim mit Cache und höchstens einer Anfrage pro Sekunde.
 - `public/index.html`: die komplette Oberfläche in einer Datei; Karte mit [Leaflet](https://leafletjs.com), QR-Codes mit [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (beide unter `public/vendor`).
+- `test/server.test.js`: Tests für den Server ohne Abhängigkeiten (`node:test`), mit leerem Testordner, Wegwerf-Passwort und einer Attrappe statt Nominatim. Starten mit `npm test`, dauert wenige Sekunden. Geprüft werden u. a. Passwort und Sperre, Sicherheits-Header und CSP, Schutz gegen fremde Seiten, Konflikte beim Speichern, Anmerkungen, Backup und Wiederherstellung, Löschen samt Adress-Cache und die Übernahme alter Touren.
 - Kartendaten © OpenStreetMap-Mitwirkende.
 
 ## Lizenz

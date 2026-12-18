@@ -54,6 +54,7 @@ function history(id) {
   const out = [];
   for (const t of tours) {
     let fams = []; try { fams = JSON.parse(t.data).fams || []; } catch {}
+    fams = Array.isArray(fams) ? fams.filter(f => f && typeof f === 'object') : [];
     const byId = Object.fromEntries(fams.map(f => [f.id, f]));
     for (const r of db.prepare('SELECT fam, text FROM remarks WHERE tour = ?').all(t.id)) {
       const f = byId[r.fam]; if (f) out.push({ tour: t.id, tourName: t.name, fam: r.fam, name: f.name || '', addr: f.addr || '', text: r.text });
@@ -112,7 +113,7 @@ function tourData(d) {
   if (Array.isArray(d.fams)) d.fams = d.fams.map(f => { if (!f || typeof f !== 'object') return f; const { after, ...rest } = f; return rest; });
   return JSON.stringify(d);
 }
-const summary = r => { let fams = 0, kids = 0, teams = 0; try { const d = JSON.parse(r.data); fams = d.fams?.length || 0; kids = (d.fams || []).reduce((a, f) => a + (+f.kids || 0), 0); teams = d.teams?.length || 0; } catch {} return { id: r.id, name: r.name, date: r.date, created: r.created, updated: r.updated, rev: r.rev, fams, kids, teams }; };
+const summary = r => { let fams = 0, kids = 0, teams = 0; try { const d = JSON.parse(r.data); fams = d.fams?.length || 0; kids = (Array.isArray(d.fams) ? d.fams : []).reduce((a, f) => a + (+f?.kids || 0), 0); teams = d.teams?.length || 0; } catch {} return { id: r.id, name: r.name, date: r.date, created: r.created, updated: r.updated, rev: r.rev, fams, kids, teams }; };
 
 function authorized(req) {
   const m = /^Basic (.+)$/.exec(req.headers.authorization || '');
@@ -152,11 +153,13 @@ function pruneGeocache() {
   for (const t of db.prepare('SELECT data FROM tours').all()) {
     let d = {}; try { d = JSON.parse(t.data) || {}; } catch {}
     const ort = d.set?.ort || '';
-    for (const f of d.fams || []) {
+    // Skip broken entries (e.g. from a damaged backup) instead of failing at every start.
+    const list = v => Array.isArray(v) ? v.filter(x => x && typeof x === 'object') : [];
+    for (const f of list(d.fams)) {
       keep.add(key(f.addr, f.ort || ort));
       if (f.orig) keep.add(key(f.orig.addr, f.orig.ort || ort));
     }
-    for (const tm of d.teams || []) keep.add(key(tm.start, ort));
+    for (const tm of list(d.teams)) keep.add(key(tm.start, ort));
   }
   const del = db.prepare('DELETE FROM geocache WHERE q = ?');
   let n = 0;

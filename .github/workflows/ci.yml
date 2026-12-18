@@ -1,0 +1,53 @@
+# Checks every pull request and every push to main: syntax, server tests, Docker build.
+# Needs no secrets and only read access. Actions are pinned to a commit (tag in the comment).
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Tests (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['22', '24']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Syntax
+        run: node --check server.js
+      - name: Tests
+        run: npm test
+
+  docker:
+    name: Docker build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build image
+        run: docker build -t nikolaus-fahrplan:ci .
+      - name: Start and check health
+        run: |
+          docker run -d --name ci --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true \
+            -e APP_PASSWORD="ci-$(openssl rand -hex 12)" -p 3000:3000 nikolaus-fahrplan:ci
+          for i in $(seq 1 20); do curl -fsS http://localhost:3000/api/health && exit 0; sleep 1; done
+          docker logs ci; exit 1
