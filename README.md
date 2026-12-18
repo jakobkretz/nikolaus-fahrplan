@@ -12,7 +12,7 @@ Gedacht für Pfarreien, Vereine und Nachbarschaften, die jedes Jahr ein paar Dut
 
 Alle Bilder zeigen eine Beispiel-Tour in Idstein (Taunus): echte Karte und Straßen, aber erfundene Familien.
 
-**Planung:** Die App verteilt die Familien auf die Teams und zeigt jede Route auf der Karte, mit Uhrzeit für jeden Halt.
+**Planung:** Die App verteilt die Familien auf die Teams und zeigt jede Route auf der Karte, mit Uhrzeit für jeden Halt. Pfeile zeigen die Fahrtrichtung, das dunkle Feld mit „S“ ist der Startpunkt.
 
 ![Planung mit Karte und Routen der drei Teams](docs/screenshots/planung.png)
 
