@@ -35,7 +35,7 @@ Alle Bilder zeigen eine Beispiel-Tour in Idstein (Taunus): echte Karte und Stra�
 ## So läuft der Abend
 
 1. **Anmeldungen sammeln.** Die Familien füllen den Zettel aus der [Vorlage](docs/anmeldung-datenschutz.html) aus (Anmeldung, Datenschutzhinweis, Einwilligung).
-2. **Teams anlegen** (Tab „Teams“): Name, Besetzung, Startadresse, Startzeit. Rechts die Einstellungen, vor allem der **Standard-Ort**, z. B. „12345 Musterdorf“.
+2. **Teams anlegen** (Tab „Teams“): Name, Besetzung, Startadresse, Startzeit. Ein Klick auf den farbigen Kreis ändert die Teamfarbe für Karte und Zeitplan. Rechts die Einstellungen, vor allem der **Standard-Ort**, z. B. „12345 Musterdorf“.
 3. **Familien eintragen** (Tab „Anmeldungen“): einzeln oder als Liste aus Excel einfügen. Beim ersten Start sind Beispielfamilien aus einem erfundenen Musterdorf drin. Sie verschwinden mit der ersten eigenen Anmeldung oder mit „Beispiel löschen und leer anfangen“.
 4. **Planen** (Tab „Planung“): „Routen neu planen“. Danach lassen sich Familien per Auswahl in ein anderes Team schieben und Kartenpunkte per Ziehen korrigieren.
 5. **Drucken:** „Alle Routen drucken“ gibt jedem Team ein Blatt mit QR-Codes fürs Navi. Der Ausdruck ist auch die Rückfallebene, wenn unterwegs kein Netz da ist.
