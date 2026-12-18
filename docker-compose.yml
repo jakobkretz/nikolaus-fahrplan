@@ -3,6 +3,14 @@ services:
     build: .
     container_name: nikolaus-fahrplan
     restart: unless-stopped
+    # Hardening: no extra privileges, no Linux capabilities, read-only system; only /data is writable.
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
     ports:
       - "3000:3000"
     environment:
@@ -14,6 +22,9 @@ services:
       # Hinter einem Reverse Proxy mit HTTPS (Caddy, Traefik) leer lassen.
       TLS_CERT: ${TLS_CERT_IN_CONTAINER:-}
       TLS_KEY: ${TLS_KEY_IN_CONTAINER:-}
+      # Hinter einem Reverse Proxy auf 1 setzen, damit die Sperre nach falschen Passwörtern pro Gerät
+      # gilt und nicht für alle (wertet X-Forwarded-For aus). Ohne Proxy leer lassen.
+      TRUST_PROXY: ${TRUST_PROXY:-}
       # Kontakt für die OpenStreetMap-Adresssuche (empfohlen laut Nominatim-Richtlinie)
       NOMINATIM_CONTACT: ""
     volumes:

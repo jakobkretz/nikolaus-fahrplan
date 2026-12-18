@@ -69,7 +69,7 @@ docker build -t nikolaus-fahrplan .
 docker run -d -p 3000:3000 -v nikolaus-data:/data -e APP_PASSWORD=ein-langes-passwort nikolaus-fahrplan
 ```
 
-Ohne Docker (Node.js 22.13 oder neuer, keine weiteren Pakete nötig). `npm start` liest die Datei `.env`. Für HTTPS auf dem eigenen Rechner ein Zertifikat für `localhost` erzeugen; der Browser warnt beim ersten Aufruf, weil es selbst ausgestellt ist (mit [mkcert](https://github.com/FiloSottile/mkcert) entfällt die Warnung):
+Ohne Docker (Node.js 22.13 oder neuer, für den Post-Quanten-Schlüsselaustausch eine Version mit OpenSSL 3.5, z. B. Node.js 24; keine weiteren Pakete nötig). `npm start` liest die Datei `.env`. Für HTTPS auf dem eigenen Rechner ein Zertifikat für `localhost` erzeugen; der Browser warnt beim ersten Aufruf, weil es selbst ausgestellt ist (mit [mkcert](https://github.com/FiloSottile/mkcert) entfällt die Warnung):
 
 ```bash
 mkdir -p data/tls
@@ -86,6 +86,7 @@ Danach läuft die App auf https://localhost:3000.
 |---|---|---|
 | `APP_PASSWORD` | Passwort für den Zugang (Benutzername beliebig), mindestens 10 Zeichen. Pflicht, ohne startet die App nicht. Nach 10 falschen Versuchen wird die Adresse 15 Minuten gesperrt. | – |
 | `TLS_CERT`, `TLS_KEY` | Zertifikat und Schlüssel (PEM-Dateien). Gesetzt: die App spricht HTTPS, nur TLS 1.3, mit hybridem Post-Quanten-Schlüsselaustausch (X25519MLKEM768, Fallback X25519 und P-256). Leer: HTTP, nur hinter einem Reverse Proxy mit HTTPS verwenden. | leer |
+| `TRUST_PROXY` | `1` hinter einem Reverse Proxy: die Sperre nach falschen Passwörtern gilt dann pro Gerät (Adresse aus `X-Forwarded-For`) statt für den Proxy und damit für alle. Ohne Proxy leer lassen, sonst ließe sich die Adresse fälschen. | leer |
 | `PORT` | Port des Servers | `3000` |
 | `DATA_DIR` | Ordner für die Datenbank | `/data` |
 | `NOMINATIM_CONTACT` | E-Mail oder URL, die bei der Adresssuche mitgeschickt wird (wünscht sich OpenStreetMap) | leer |
@@ -96,6 +97,7 @@ Danach läuft die App auf https://localhost:3000.
 In der Datenbank stehen Namen und Adressen von Familien mit Kindern. Bitte:
 
 - die App nur über HTTPS anbieten (eigenes Zertifikat oder Reverse Proxy wie Caddy oder Traefik); ein Passwort ist immer gesetzt;
+- die App schützt sich zusätzlich im Browser: eine Content-Security-Policy erlaubt nur eigene Skripte und Kartenkacheln von OpenStreetMap, die Seite lässt sich nicht in fremde Seiten einbetten, und Änderungen werden nur angenommen, wenn sie von der App selbst kommen (Schutz davor, dass eine fremde Webseite das im Browser gespeicherte Passwort ausnutzt). Der Docker-Container läuft ohne Zusatzrechte mit schreibgeschütztem System, nur `/data` ist beschreibbar;
 - Backups und Excel-Exporte werden im Browser mit einem Passwort verschlüsselt (AES-256-GCM, Schlüssel per PBKDF2 aus dem Passwort). AES mit 256-Bit-Schlüssel gilt auch gegen Quantencomputer als sicher; entscheidend ist ein langes Passwort. Öffnen lassen sie sich nur in der App: Backups unter „Touren“ einspielen, Exporte unter „Planung“ mit „Export öffnen“. Eine entschlüsselte CSV-Datei ist ungeschützt, nach Gebrauch löschen. Ausdrucke und PDFs aus dem Druckdialog sind nicht verschlüsselt;
 - für die Familien gibt es eine Vorlage für Anmeldung, Datenschutzhinweis und Einwilligung zum Ausdrucken: [`docs/anmeldung-datenschutz.html`](docs/anmeldung-datenschutz.html) im Browser öffnen, rot markierte Stellen ausfüllen, drucken;
 - alte Touren löschen, wenn sie nicht mehr gebraucht werden;
