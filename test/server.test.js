@@ -1,5 +1,5 @@
 // Server tests without dependencies: start server.js with an empty temporary data folder and a stub
-// in place of Nominatim, then talk to it over HTTP. Run with `npm test`. Only made-up data.
+// in place of Nominatim and the routing server (OSRM), then talk to it over HTTP. Run with `npm test`. Only made-up data.
 'use strict';
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -19,13 +19,20 @@ const JSON_HDR = { 'Content-Type': 'application/json' };
 
 const freePort = () => new Promise(ok => { const s = net.createServer().listen(0, () => { const { port } = s.address(); s.close(() => ok(port)); }); });
 
-// Stub for Nominatim: every address is found, every point has a road.
-let stub, stubUrl, stubHits = 0;
+// Stub for Nominatim (every address is found, every point has a road) and OSRM (straight legs of 60 s each).
+let stub, stubUrl, stubHits = 0, routeHits = [];
 function startStub() {
   return new Promise(ok => {
     stub = http.createServer((req, res) => {
       stubHits++;
       res.setHeader('Content-Type', 'application/json');
+      if (req.url.startsWith('/route/v1/driving/')) {
+        routeHits.push({ url: req.url, ua: req.headers['user-agent'] });
+        const pts = decodeURIComponent(req.url.slice(18).split('?')[0]).split(';').map(s => s.split(',').map(Number));
+        if (pts[0][0] === 0) { res.statusCode = 500; return res.end('{}'); } // a point at lon 0 makes the stub fail
+        if (pts[0][0] === 1) return res.end(JSON.stringify({ code: 'NoRoute', routes: [] })); // lon 1: no route
+        return res.end(JSON.stringify({ code: 'Ok', waypoints: pts.map(q => ({ location: q })), routes: [{ geometry: { coordinates: pts }, legs: pts.slice(1).map(() => ({ duration: 60.4 })) }] }));
+      }
       if (req.url.startsWith('/reverse')) return res.end(JSON.stringify({ address: { road: 'Teststraße', house_number: '1', postcode: '12345', village: 'Testdorf' } }));
       res.end(JSON.stringify([{ lat: '50.1', lon: '8.1', address: { house_number: '1', road: 'Teststraße' } }]));
     }).listen(0, () => { stubUrl = `http://127.0.0.1:${stub.address().port}`; ok(); });
@@ -42,7 +49,7 @@ async function startServer(prepare, env = {}) {
   const port = await freePort();
   let out = '';
   const child = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', SERVER], {
-    env: { PATH: process.env.PATH, APP_PASSWORD: PASSWORD, PORT: String(port), DATA_DIR: dir, NOMINATIM_URL: stubUrl, ...env },
+    env: { PATH: process.env.PATH, APP_PASSWORD: PASSWORD, PORT: String(port), DATA_DIR: dir, NOMINATIM_URL: stubUrl, ROUTING_URL: stubUrl, ...env },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   child.stdout.on('data', d => { out += d; });
@@ -224,6 +231,84 @@ test('address lookups are cached: the same address goes to Nominatim only once',
   assert.equal((await json('/api/geocode?q=' + q)).status, 200);
   assert.equal(stubHits - before, 1);
   assert.equal((await json('/api/reverse?lat=500&lon=8')).status, 400);
+});
+
+test('road routes: only coordinates go to the routing server, answers are cached, bad input is refused', async () => {
+  const pts = [[50.10001, 8.10001], [50.10102, 8.10203], [50.10304, 8.10405]];
+  const before = routeHits.length;
+  const r = await send('POST', '/api/route', { pts, name: 'Familie Test' });
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.body.result.legs, [60, 60]);
+  assert.deepEqual(r.body.result.line[0], [50.10001, 8.10001], 'line comes back as [lat, lon]');
+  assert.deepEqual(r.body.result.snap, pts, 'stops on the road, as [lat, lon]');
+  assert.equal(routeHits.length - before, 1);
+  const hit = routeHits[routeHits.length - 1];
+  assert.match(hit.url, /^\/route\/v1\/driving\/8\.10001,50\.10001;8\.10203,50\.10102;8\.10405,50\.10304\?/, 'lon,lat pairs only');
+  assert.ok(!/Familie|Test/.test(hit.url), 'no names leave the server');
+  assert.match(hit.ua, /^nikolaus-fahrplan\//);
+  assert.equal((await send('POST', '/api/route', { pts })).status, 200);
+  assert.equal(routeHits.length - before, 1, 'second request comes from the cache');
+
+  assert.equal((await send('POST', '/api/route', { pts: [[50, 8]] })).status, 400);
+  assert.equal((await send('POST', '/api/route', { pts: [[95, 8], [50, 8]] })).status, 400);
+  assert.equal((await send('POST', '/api/route', { pts: [['50', 8], [50, 8]] })).status, 400);
+  assert.equal((await send('POST', '/api/route', { pts: Array.from({ length: 101 }, () => [50, 8]) })).status, 400);
+  assert.equal((await api('/api/route', { method: 'POST', body: JSON.stringify({ pts }), headers: { 'Content-Type': 'text/plain' } })).status, 403);
+  assert.equal((await fetch(srv.base + '/api/route', { method: 'POST', body: JSON.stringify({ pts }), headers: JSON_HDR })).status, 401);
+  const bad = await send('POST', '/api/route', { pts: [[50, 0], [50.1, 8]] });
+  assert.equal(bad.status, 502);
+  assert.equal(typeof bad.body.error, 'string');
+  assert.equal((await send('POST', '/api/route', { pts: [[50, 1], [50.1, 8]] })).status, 502, 'no route found');
+  assert.equal((await send('POST', '/api/route', {})).status, 400);
+  assert.equal((await send('POST', '/api/route', { pts: [[50, 8, 1], [50.1, 8]] })).status, 400);
+
+  // Two phones asking for the same new route at once: one request upstream.
+  const same = [[50.2, 8.2], [50.21, 8.21]], n0 = routeHits.length;
+  const both = await Promise.all([send('POST', '/api/route', { pts: same }), send('POST', '/api/route', { pts: same })]);
+  assert.deepEqual(both.map(r => r.status), [200, 200]);
+  assert.equal(routeHits.length - n0, 1);
+
+  // Deleting a tour clears all cached routes (they trace the families' houses).
+  const id = (await send('POST', '/api/tours', { name: 'Weg', data: {} })).body.id;
+  await api(`/api/tours/${id}`, { method: 'DELETE', headers: JSON_HDR });
+  const n1 = routeHits.length;
+  await send('POST', '/api/route', { pts });
+  assert.equal(routeHits.length - n1, 1, 'asked again after the cache was cleared');
+
+  // Restoring a backup clears cached routes as well (they are not part of the backup).
+  const backup = (await send('POST', '/api/backup', {})).body;
+  assert.ok(!('routecache' in backup));
+  assert.equal((await send('POST', '/api/restore', backup)).status, 200);
+  await send('POST', '/api/route', { pts });
+  assert.equal(routeHits.length - n1, 2, 'asked again after a restore');
+});
+
+test('cached road routes older than 30 days are not used', async () => {
+  const pts = [[50.3, 8.3], [50.31, 8.31]];
+  const key = crypto.createHash('sha256').update(JSON.stringify(pts)).digest('hex');
+  const old = await startServer(dir => {
+    const d = new DatabaseSync(path.join(dir, 'nikolaus.db'));
+    d.exec('CREATE TABLE routecache (k TEXT PRIMARY KEY, result TEXT NOT NULL, at INTEGER NOT NULL)');
+    d.prepare('INSERT INTO routecache (k, result, at) VALUES (?, ?, ?)').run(key, JSON.stringify({ line: [[1, 1], [2, 2]], legs: [999] }), Date.now() - 31 * 864e5);
+    d.close();
+  });
+  try {
+    const n0 = routeHits.length;
+    const r = await fetch(old.base + '/api/route', { method: 'POST', headers: { Authorization: AUTH, ...JSON_HDR }, body: JSON.stringify({ pts }) });
+    assert.equal(r.status, 200);
+    assert.deepEqual((await r.json()).result.legs, [60], 'fresh answer, not the expired one');
+    assert.equal(routeHits.length - n0, 1);
+  } finally { await old.stop(); }
+});
+
+test('ROUTING_URL=off: no route endpoint and the page offers no road toggle', async () => {
+  assert.match(await (await api('/')).text(), /<meta name="nikolaus-routing" content="1">/);
+  const off = await startServer(null, { ROUTING_URL: 'off' });
+  try {
+    const h = { Authorization: AUTH, ...JSON_HDR };
+    assert.equal((await fetch(off.base + '/api/route', { method: 'POST', headers: h, body: JSON.stringify({ pts: [[50, 8], [50.1, 8]] }) })).status, 404);
+    assert.doesNotMatch(await (await fetch(off.base + '/', { headers: { Authorization: AUTH } })).text(), /<meta name="nikolaus-routing"/);
+  } finally { await off.stop(); }
 });
 
 test('old tours: remarks move out of the tour data once and a deleted one stays deleted after a restart', async () => {
