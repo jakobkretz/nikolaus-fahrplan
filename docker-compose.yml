@@ -12,7 +12,9 @@ services:
     security_opt:
       - no-new-privileges:true
     ports:
-      - "3000:3000"
+      # Hinter einem Reverse Proxy auf demselben Rechner PUBLISH=127.0.0.1:3000 in .env setzen,
+      # damit Port 3000 nur für den Proxy erreichbar ist (Pflicht mit TRUST_PROXY=1).
+      - "${PUBLISH:-3000}:3000"
     environment:
       # Passwort für den Zugang (Benutzername beliebig), mindestens 10 Zeichen. Pflicht.
       # Wird aus der Datei .env neben dieser Datei gelesen: APP_PASSWORD=...
@@ -23,7 +25,8 @@ services:
       TLS_CERT: ${TLS_CERT_IN_CONTAINER:-}
       TLS_KEY: ${TLS_KEY_IN_CONTAINER:-}
       # Hinter einem Reverse Proxy auf 1 setzen, damit die Sperre nach falschen Passwörtern pro Gerät
-      # gilt und nicht für alle (wertet X-Forwarded-For aus). Ohne Proxy leer lassen.
+      # gilt und nicht für alle (wertet X-Forwarded-For aus). Ohne Proxy leer lassen. Nur zusammen mit
+      # PUBLISH=127.0.0.1:3000 oder ohne veröffentlichten Port, sonst ließe sich die Adresse fälschen.
       TRUST_PROXY: ${TRUST_PROXY:-}
       # Kontakt für die OpenStreetMap-Adresssuche (empfohlen laut Nominatim-Richtlinie)
       NOMINATIM_CONTACT: ""

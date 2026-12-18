@@ -36,7 +36,7 @@ Alle Bilder zeigen eine Beispiel-Tour mit erfundenen Familien.
   - Karte, Uhrzeiten, Familien per Auswahl in ein anderes Team schieben, Kartenpunkte per Ziehen korrigieren.
   - Route fürs Navi als Link für **Google Maps** und **Apple Karten**. Pro Link höchstens 10 Halte, längere Routen werden auf mehrere Links aufgeteilt. Apple Karten braucht für Routen mit mehreren Halten iOS 18.4 oder macOS 15.4.
 - **Ausdruck und Export:** pro Team ein Blatt (oder PDF über den Druckdialog) mit allen Namen, Uhrzeiten, Kindern, Namen der Kinder und Hinweisen, einer Abhak-Spalte und QR-Codes, die die Route direkt in Google Maps oder Apple Karten öffnen; Excel-Export (CSV) aller Routen, mit Passwort verschlüsselt.
-- **Anmerkungen nach dem Besuch:** pro Familie ein internes Feld (z. B. „Tür nicht geöffnet“), direkt in der Planung eintragbar. Mehrere Handys können gleichzeitig Anmerkungen eintragen. In späteren Touren erscheinen frühere Anmerkungen automatisch, wenn dieselbe Familie (Name und Adresse) wieder angemeldet ist: in Anmeldungen, Planung und im Ausdruck. Jede frühere Anmerkung lässt sich dort mit „löschen“ endgültig entfernen.
+- **Anmerkungen nach dem Besuch:** pro Familie ein internes Feld (z. B. „Tür nicht geöffnet“), direkt in der Planung eintragbar. Mehrere Handys können gleichzeitig Anmerkungen eintragen. Bei schlechtem Netz schickt die App eine Anmerkung so lange erneut, bis sie angekommen ist (solange die Seite offen bleibt); gespeichert wird dabei nichts auf dem Handy. Ohne Netz ist der Ausdruck die Rückfallebene. In späteren Touren erscheinen frühere Anmerkungen automatisch, wenn dieselbe Familie (Name und Adresse) wieder angemeldet ist: in Anmeldungen, Planung und im Ausdruck. Jede frühere Anmerkung lässt sich dort mit „löschen“ endgültig entfernen.
 - **Touren-Archiv:** jede Tour (z. B. „Nikolaus 2027“) wird in einer SQLite-Datenbank gespeichert. Eine neue Tour kann Teams, Einstellungen und Familien der letzten übernehmen. Bearbeiten zwei Leute dieselbe Tour gleichzeitig, wird nichts still überschrieben: die App meldet den Konflikt und lädt den aktuellen Stand.
 
 ## Starten mit Docker
@@ -86,7 +86,8 @@ Danach läuft die App auf https://localhost:3000.
 |---|---|---|
 | `APP_PASSWORD` | Passwort für den Zugang (Benutzername beliebig), mindestens 10 Zeichen. Pflicht, ohne startet die App nicht. Nach 10 falschen Versuchen wird die Adresse 15 Minuten gesperrt. | – |
 | `TLS_CERT`, `TLS_KEY` | Zertifikat und Schlüssel (PEM-Dateien). Gesetzt: die App spricht HTTPS, nur TLS 1.3, mit hybridem Post-Quanten-Schlüsselaustausch (X25519MLKEM768, Fallback X25519 und P-256). Leer: HTTP, nur hinter einem Reverse Proxy mit HTTPS verwenden. | leer |
-| `TRUST_PROXY` | `1` hinter einem Reverse Proxy: die Sperre nach falschen Passwörtern gilt dann pro Gerät (Adresse aus `X-Forwarded-For`) statt für den Proxy und damit für alle. Ohne Proxy leer lassen, sonst ließe sich die Adresse fälschen. | leer |
+| `TRUST_PROXY` | `1` hinter einem Reverse Proxy: die Sperre nach falschen Passwörtern gilt dann pro Gerät (Adresse aus `X-Forwarded-For`) statt für den Proxy und damit für alle. Nur nutzen, wenn Port 3000 allein für den Proxy erreichbar ist (mit Compose `PUBLISH=127.0.0.1:3000` in `.env`), sonst ließe sich die Adresse fälschen. Ohne Proxy leer lassen. HSTS sendet dann der Proxy, nicht die App. | leer |
+| `PUBLISH` | Nur Compose: wo Port 3000 veröffentlicht wird, z. B. `127.0.0.1:3000` hinter einem Reverse Proxy auf demselben Rechner. | `3000` |
 | `PORT` | Port des Servers | `3000` |
 | `DATA_DIR` | Ordner für die Datenbank | `/data` |
 | `NOMINATIM_CONTACT` | E-Mail oder URL, die bei der Adresssuche mitgeschickt wird (wünscht sich OpenStreetMap) | leer |
@@ -102,11 +103,11 @@ In der Datenbank stehen Namen und Adressen von Familien mit Kindern. Bitte:
 - für die Familien gibt es eine Vorlage für Anmeldung, Datenschutzhinweis und Einwilligung zum Ausdrucken: [`docs/anmeldung-datenschutz.html`](docs/anmeldung-datenschutz.html) im Browser öffnen, rot markierte Stellen ausfüllen, drucken;
 - alte Touren löschen, wenn sie nicht mehr gebraucht werden;
 - Anmerkungen nach dem Besuch sind Daten über Personen: nur sachlich und knapp formulieren (z. B. „nicht geöffnet“), keine Wertungen, die man der Familie nicht auch selbst sagen würde. Familien haben nach der DSGVO ein Recht auf Auskunft und Löschung. Berücksichtigt werden nur die letzten fünf Touren mit Anmerkungen; mit „löschen“ wird eine Anmerkung endgültig entfernt.
-- Adressen werden zur Suche an OpenStreetMap (Nominatim) geschickt, Namen nicht. Kartenkacheln kommen von tile.openstreetmap.org. Schriften und Kartenbibliothek liefert der Container selbst aus, es gehen keine Anfragen an Google. Die Ergebnisse werden lokal zwischengespeichert, damit jede Adresse nur einmal angefragt wird. Wird eine Tour gelöscht, verschwinden auch alle Suchergebnisse, die keine andere Tour mehr braucht.
+- Adressen werden zur Suche an OpenStreetMap (Nominatim) geschickt, Namen nicht. Kartenkacheln kommen von tile.openstreetmap.org. Die Navi-Links und QR-Codes übergeben beim Öffnen die Stationen der Route (Koordinaten oder Adressen, keine Namen) an Google Maps bzw. Apple Karten. Schriften und Kartenbibliothek liefert der Container selbst aus, es gehen keine Anfragen an Google. Die Ergebnisse werden lokal zwischengespeichert, damit jede Adresse nur einmal angefragt wird. Wird eine Tour gelöscht, verschwinden auch alle Suchergebnisse, die keine andere Tour mehr braucht.
 
 ## Daten sichern
 
-Am einfachsten im Tab **Touren** unter „Backup“: „Backup verschlüsselt herunterladen“ speichert alle Touren als eine mit Passwort verschlüsselte Datei (`.enc`), „Backup einspielen“ stellt sie wieder her (ersetzt dabei den aktuellen Stand). Ohne das Passwort lässt sich ein Backup nicht wiederherstellen.
+Im Tab **Touren** unter „Backup“ (der Server gibt Backups nur an die App heraus, die sie vor dem Speichern verschlüsselt): „Backup verschlüsselt herunterladen“ speichert alle Touren als eine mit Passwort verschlüsselte Datei (`.enc`), „Backup einspielen“ stellt sie wieder her (ersetzt dabei den aktuellen Stand). Ohne das Passwort lässt sich ein Backup nicht wiederherstellen.
 
 Alternativ ist die ganze Datenbank eine Datei: `nikolaus.db` im Volume. Sichern z. B. mit
 
@@ -118,6 +119,7 @@ docker cp nikolaus-fahrplan:/data/nikolaus.db ./nikolaus-backup.db   # unverschl
 
 - `server.js`: Node.js-Server ohne Abhängigkeiten, SQLite über das eingebaute `node:sqlite`, Adresssuche über Nominatim mit Cache und höchstens einer Anfrage pro Sekunde.
 - `public/index.html`: die komplette Oberfläche in einer Datei; Karte mit [Leaflet](https://leafletjs.com), QR-Codes mit [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (beide unter `public/vendor`).
+- `test/server.test.js`: Tests für den Server ohne Abhängigkeiten (`node:test`), mit leerem Testordner, Wegwerf-Passwort und einer Attrappe statt Nominatim. Starten mit `npm test`, dauert wenige Sekunden. Geprüft werden u. a. Passwort und Sperre, Sicherheits-Header und CSP, Schutz gegen fremde Seiten, Konflikte beim Speichern, Anmerkungen, Backup und Wiederherstellung, Löschen samt Adress-Cache und die Übernahme alter Touren.
 - Kartendaten © OpenStreetMap-Mitwirkende.
 
 ## Lizenz
