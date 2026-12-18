@@ -11,3 +11,6 @@ nikolaus-backup-*.json
 *.csv
 *.enc
 *.pem
+
+# Local Claude Code / ECC settings (machine-specific)
+.claude/

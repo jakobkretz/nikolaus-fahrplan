@@ -29,7 +29,7 @@ services:
       # PUBLISH=127.0.0.1:3000 oder ohne veröffentlichten Port, sonst ließe sich die Adresse fälschen.
       TRUST_PROXY: ${TRUST_PROXY:-}
       # Kontakt für die OpenStreetMap-Adresssuche (empfohlen laut Nominatim-Richtlinie)
-      NOMINATIM_CONTACT: ""
+      NOMINATIM_CONTACT: ${NOMINATIM_CONTACT:-}
     volumes:
       # Standard: Docker-Volume. Mit DATA_PATH=./data in .env nutzt der Container denselben Ordner wie `npm start`.
       - ${DATA_PATH:-nikolaus-data}:/data

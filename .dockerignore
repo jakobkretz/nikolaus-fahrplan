@@ -1,4 +1,19 @@
+# Only package.json, server.js and public/ are copied into the image; the rest stays out of the build context.
 node_modules
 data
 .git
+.github
+.claude
+test
+docs
 *.md
+.env
+.env.*
+*.pem
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.csv
+*.enc
+nikolaus-backup-*.json
