@@ -18,6 +18,13 @@ if (PASSWORD.length < 10) {
 }
 const NOMINATIM = (process.env.NOMINATIM_URL || 'https://nominatim.openstreetmap.org').replace(/\/$/, '');
 const CONTACT = process.env.NOMINATIM_CONTACT || '';
+// Road routes (OSRM API). Default: FOSSGIS server (Germany, light use, at most 1 request/s). ROUTING_URL=off disables it.
+const ROUTING = (process.env.ROUTING_URL || '').trim().replace(/\/$/, '') || 'https://routing.openstreetmap.de/routed-car';
+const ROUTING_ON = ROUTING !== 'off' && /^https?:\/\//.test(ROUTING);
+if (ROUTING !== 'off' && !ROUTING_ON) console.warn('Hinweis: ROUTING_URL muss mit http:// oder https:// beginnen. Straßenrouten sind ausgeschaltet.');
+else if (/^http:\/\//.test(ROUTING) && !/^http:\/\/(localhost|127\.|\[::1\]|[a-z0-9-]+(:\d+)?(\/|$))/i.test(ROUTING)) console.warn('Hinweis: ROUTING_URL ohne HTTPS. Die Koordinaten der Halte gehen unverschlüsselt über das Netz; http nur auf diesem Rechner oder im selben Docker-Netz verwenden.');
+const ROUTING_FOSSGIS = ROUTING_ON && /^https:\/\/routing\.openstreetmap\.de\//.test(ROUTING + '/');
+const UA = `nikolaus-fahrplan/1.0${CONTACT ? ' (' + CONTACT + ')' : ''}`;
 const PUBLIC = path.join(__dirname, 'public');
 const TRUST_PROXY = process.env.TRUST_PROXY === '1';
 
@@ -28,7 +35,16 @@ catch (e) { console.error(`Datenbank in ${DATA_DIR} kann nicht geöffnet werden.
 db.exec(`PRAGMA journal_mode=WAL;
 PRAGMA secure_delete=ON;
 CREATE TABLE IF NOT EXISTS tours (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, date TEXT, data TEXT NOT NULL, created INTEGER NOT NULL, updated INTEGER NOT NULL);
-CREATE TABLE IF NOT EXISTS geocache (q TEXT PRIMARY KEY, result TEXT, at INTEGER NOT NULL);`);
+CREATE TABLE IF NOT EXISTS geocache (q TEXT PRIMARY KEY, result TEXT, at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS routecache (k TEXT PRIMARY KEY, result TEXT NOT NULL, at INTEGER NOT NULL);`);
+// Cached road routes trace the families' houses: keep them at most 30 days and 200 rows (also cleared when a tour is deleted).
+const ROUTE_TTL = 30 * 864e5;
+function pruneRoutes() {
+  db.prepare('DELETE FROM routecache WHERE at < ?').run(Date.now() - ROUTE_TTL);
+  db.exec('DELETE FROM routecache WHERE k NOT IN (SELECT k FROM routecache ORDER BY at DESC LIMIT 200)');
+}
+pruneRoutes();
+setInterval(pruneRoutes, 3600e3).unref();
 if (!db.prepare('PRAGMA table_info(tours)').all().some(c => c.name === 'rev')) db.exec('ALTER TABLE tours ADD COLUMN rev INTEGER NOT NULL DEFAULT 0');
 // Remarks after a visit live in their own table, so several phones can write them at once without conflicts.
 db.exec('CREATE TABLE IF NOT EXISTS remarks (tour INTEGER NOT NULL, fam TEXT NOT NULL, text TEXT NOT NULL, updated INTEGER NOT NULL, PRIMARY KEY (tour, fam))');
@@ -184,7 +200,7 @@ function nominatim(key, url, pick) {
   const job = geoChain.then(async () => {
     const wait = lastGeo + 1100 - Date.now(); if (wait > 0) await new Promise(r => setTimeout(r, wait));
     lastGeo = Date.now();
-    const r = await fetch(url, { headers: { 'User-Agent': `nikolaus-fahrplan/1.0${CONTACT ? ' (' + CONTACT + ')' : ''}` }, signal: AbortSignal.timeout(10000) });
+    const r = await fetch(url, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(10000) });
     if (!r.ok) throw httpError(502, 'Adresssuche nicht erreichbar.');
     const out = pick(await r.json());
     db.prepare('INSERT OR REPLACE INTO geocache (q, result, at) VALUES (?, ?, ?)').run(key, JSON.stringify(out), Date.now());
@@ -207,6 +223,47 @@ function reverse(lat, lon) {
     if (!a) return null;
     return { road: a.road || a.pedestrian || a.footway || a.path || '', no: a.house_number || '', plz: a.postcode || '', city: a.city || a.town || a.village || a.municipality || '' };
   });
+}
+
+// Road route through the stops of one team, from an OSRM server. Only coordinates leave the server, no names or
+// addresses. Answers are cached under a hash of the rounded points; the routing server gets at most one request per second.
+let routeChain = Promise.resolve(), lastRoute = 0, routeQueued = 0;
+const routeJobs = new Map(); // same route asked twice at once (two phones): one request upstream
+function roadRoute(pts) {
+  const p = pts.map(([la, lo]) => [+(+la).toFixed(5), +(+lo).toFixed(5)]);
+  const key = crypto.createHash('sha256').update(JSON.stringify(p)).digest('hex');
+  const hit = db.prepare('SELECT result FROM routecache WHERE k = ? AND at > ?').get(key, Date.now() - ROUTE_TTL);
+  if (hit) { try { return Promise.resolve(JSON.parse(hit.result)); } catch {} }
+  if (routeJobs.has(key)) return routeJobs.get(key);
+  // At one request per second a longer queue only means long waits; the page falls back to straight lines.
+  if (routeQueued >= 8) return Promise.reject(httpError(503, 'Routenberechnung ausgelastet.'));
+  routeQueued++;
+  const job = routeChain.then(async () => {
+    const wait = lastRoute + 1100 - Date.now(); if (wait > 0) await new Promise(r => setTimeout(r, wait));
+    lastRoute = Date.now();
+    const r = await fetch(`${ROUTING}/route/v1/driving/${p.map(([la, lo]) => lo + ',' + la).join(';')}?overview=full&geometries=geojson&steps=false`,
+      { headers: { 'User-Agent': UA }, redirect: 'error', signal: AbortSignal.timeout(15000) });
+    if (+r.headers.get('content-length') > 5e6) throw httpError(502, 'Routenberechnung nicht erreichbar.');
+    const text = await r.text();
+    if (!r.ok || text.length > 5e6) throw httpError(502, 'Routenberechnung nicht erreichbar.');
+    const j = JSON.parse(text), rt = j?.routes?.[0];
+    const coords = rt?.geometry?.coordinates, legs = rt?.legs;
+    if (j?.code !== 'Ok' || !Array.isArray(coords) || !Array.isArray(legs) || legs.length !== p.length - 1) throw httpError(502, 'Keine Route gefunden.');
+    const num = v => typeof v === 'number' && Number.isFinite(v);
+    const out = {
+      line: coords.slice(0, 50000).filter(c => Array.isArray(c) && num(c[0]) && num(c[1])).map(([lo, la]) => [+la.toFixed(5), +lo.toFixed(5)]),
+      legs: legs.map(l => num(l?.duration) && l.duration >= 0 ? Math.round(l.duration) : null),
+      // Where the router put each stop on a drivable road (pedestrian lanes: the last metres are on foot).
+      snap: Array.isArray(j.waypoints) && j.waypoints.length === p.length ? j.waypoints.map(w => Array.isArray(w?.location) && num(w.location[0]) && num(w.location[1]) ? [+w.location[1].toFixed(5), +w.location[0].toFixed(5)] : null) : null,
+    };
+    if (out.line.length < 2) throw httpError(502, 'Keine Route gefunden.');
+    db.prepare('INSERT OR REPLACE INTO routecache (k, result, at) VALUES (?, ?, ?)').run(key, JSON.stringify(out), Date.now());
+    return out;
+  });
+  routeChain = job.catch(() => {});
+  const res = job.catch(e => { throw e.status ? e : httpError(502, 'Routenberechnung nicht erreichbar.'); }).finally(() => { routeQueued--; routeJobs.delete(key); });
+  routeJobs.set(key, res);
+  return res;
 }
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon' };
@@ -290,7 +347,7 @@ const handler = async (req, res) => {
         db.exec('BEGIN');
         try { db.prepare('DELETE FROM tours WHERE id = ?').run(id); db.prepare('DELETE FROM remarks WHERE tour = ?').run(id); db.exec('COMMIT'); }
         catch (e) { db.exec('ROLLBACK'); throw e; }
-        pruneGeocache(); return send(res, 200, { ok: true });
+        db.exec('DELETE FROM routecache'); pruneGeocache(); return send(res, 200, { ok: true });
       }
     }
     // POST, so only the page itself can fetch it (sameOriginWrite) and it gets encrypted there before saving;
@@ -305,7 +362,7 @@ const handler = async (req, res) => {
       for (const t of b.tours) if (!Number.isInteger(t.id) || typeof t.name !== 'string' || typeof t.data !== 'string') return send(res, 400, { error: 'Die Sicherung ist beschädigt.' });
       db.exec('BEGIN');
       try {
-        db.exec('DELETE FROM tours; DELETE FROM geocache; DELETE FROM remarks;');
+        db.exec('DELETE FROM tours; DELETE FROM geocache; DELETE FROM remarks; DELETE FROM routecache;');
         const ins = db.prepare('INSERT INTO tours (id, name, date, data, created, updated, rev) VALUES (?, ?, ?, ?, ?, ?, ?)');
         for (const t of b.tours) { JSON.parse(t.data); ins.run(t.id, t.name, t.date || '', t.data, +t.created || Date.now(), +t.updated || Date.now(), (+t.rev || 0) + 1); }
         const g = db.prepare('INSERT OR REPLACE INTO geocache (q, result, at) VALUES (?, ?, ?)');
@@ -327,6 +384,15 @@ const handler = async (req, res) => {
       if (!la || !lo || !(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) return send(res, 400, { error: 'lat/lon fehlt' });
       return send(res, 200, { result: await reverse(lat, lon) });
     }
+    // POST: the points are close to the families' addresses and stay out of URLs and logs.
+    if (p === '/api/route' && req.method === 'POST') {
+      if (!ROUTING_ON) return send(res, 404, { error: 'Straßenrouten sind ausgeschaltet.' });
+      const b = await readBody(req, 20e3);
+      const pts = b && Array.isArray(b.pts) ? b.pts : null;
+      const ok = a => Array.isArray(a) && a.length === 2 && typeof a[0] === 'number' && typeof a[1] === 'number' && Math.abs(a[0]) <= 90 && Math.abs(a[1]) <= 180;
+      if (!pts || pts.length < 2 || pts.length > 100 || !pts.every(ok)) return send(res, 400, { error: 'Ungültige Punkte.' });
+      return send(res, 200, { result: await roadRoute(pts) });
+    }
     if (p.startsWith('/api/')) return send(res, 404, { error: 'not found' });
     if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, { error: 'method' });
     let rel;
@@ -340,7 +406,7 @@ const handler = async (req, res) => {
       const html = buf.toString('utf8');
       res.setHeader('Content-Security-Policy', htmlCsp(html));
       // Tells the page it comes from this server, so it never falls back to keeping data only in the browser.
-      send(res, 200, html.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="nikolaus-server" content="1">'), type);
+      send(res, 200, html.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="nikolaus-server" content="1">' + (ROUTING_ON ? `\n<meta name="nikolaus-routing" content="${ROUTING_FOSSGIS ? 'fossgis' : '1'}">` : '')), type);
     });
   } catch (e) {
     if (e.status) return send(res, e.status, { error: e.message });

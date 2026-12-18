@@ -30,6 +30,9 @@ services:
       TRUST_PROXY: ${TRUST_PROXY:-}
       # Kontakt für die OpenStreetMap-Adresssuche (empfohlen laut Nominatim-Richtlinie)
       NOMINATIM_CONTACT: ${NOMINATIM_CONTACT:-}
+      # Routing-Dienst für „Straßen“ auf der Karte (OSRM). Leer: FOSSGIS-Server routing.openstreetmap.de.
+      # Eigenes OSRM z. B. ROUTING_URL=http://osrm:5000 in .env, abschalten mit ROUTING_URL=off.
+      ROUTING_URL: ${ROUTING_URL:-}
     volumes:
       # Standard: Docker-Volume. Mit DATA_PATH=./data in .env nutzt der Container denselben Ordner wie `npm start`.
       - ${DATA_PATH:-nikolaus-data}:/data

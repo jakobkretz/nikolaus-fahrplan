@@ -16,6 +16,10 @@ Alle Bilder zeigen eine Beispiel-Tour in Idstein (Taunus): echte Karte und Stra�
 
 ![Planung mit Karte und Routen der drei Teams](docs/screenshots/planung.png)
 
+**Routen entlang der Straßen:** Mit dem Umschalter „Straßen“ folgen die Linien den echten Straßen, und die Fahrzeiten im Zeitplan kommen aus der Straßenroute. Fahren zwei Teams dieselbe Straße, liegen ihre Linien nebeneinander. Standard ist die Luftlinie.
+
+![Planung mit Routen entlang der Straßen und Umschalter Luftlinie/Straßen](docs/screenshots/planung-strassen.png)
+
 **Anmeldungen:** Familien einzeln eintragen oder als Liste einfügen. Ein Haken zeigt, dass die Adresse auf der Karte gefunden wurde.
 
 ![Liste der Anmeldungen und Formular für eine neue Anmeldung](docs/screenshots/anmeldungen.png)
@@ -53,6 +57,7 @@ Alle Bilder zeigen eine Beispiel-Tour in Idstein (Taunus): echte Karte und Stra�
   - Familien lassen sich fest einem Team zuordnen.
   - Zeit pro Halt: Besuchsdauer (Standard 15 Min.) plus Vorbereitung, die mit der Zahl der Kinder wächst (Standard 3 Min. + 1 Min. je Kind). Alles einstellbar.
   - Familien aus dem Vorjahr bekommen möglichst wieder dasselbe Team, damit der Nikolaus jedes Jahr gleich aussieht. Klappt das nicht, zeigt die App es deutlich an.
+  - Linien auf der Karte wahlweise als **Luftlinie** (Standard) oder entlang der **Straßen**. Mit „Straßen“ kommen auch die Fahrzeiten der fertigen Route aus der Straßenroute (Zeitplan, Ausdruck, Export); die Verteilung auf die Teams und die Reihenfolge rechnet weiter mit der Schätzung über das Fahrtempo. Liegt ein Haus an einer Gasse ohne Autozufahrt, endet die Linie an der nächsten Straße und eine gepunktete Linie zeigt die letzten Meter. Ist der Routing-Dienst nicht erreichbar, zeigt die Karte gestrichelt die Luftlinie und geschätzte Zeiten.
   - Route fürs Navi als Link für **Google Maps** und **Apple Karten**. Pro Link höchstens 10 Halte, längere Routen werden auf mehrere Links aufgeteilt. Apple Karten braucht für Routen mit mehreren Halten iOS 18.4 oder macOS 15.4.
 - **Ausdruck und Export:**
   - Pro Team ein Blatt (oder PDF über den Druckdialog) mit allen Namen, Uhrzeiten, Kindern, Namen der Kinder und Hinweisen, einer Abhak-Spalte und QR-Codes, die die Route direkt in Google Maps oder Apple Karten öffnen.
@@ -77,10 +82,11 @@ In der App stehen Namen und Adressen von Familien mit Kindern. Deshalb:
   - Adressen (ohne Namen) gehen zur Suche an OpenStreetMap (Nominatim). Die Ergebnisse werden lokal zwischengespeichert, damit jede Adresse nur einmal angefragt wird.
   - Kartenkacheln kommen von tile.openstreetmap.org. Dabei sieht OpenStreetMap die IP-Adresse des Geräts, das die Karte anzeigt, aber keine Familiendaten.
   - Die Navi-Links und QR-Codes übergeben beim Öffnen die Stationen der Route (Koordinaten oder Adressen, keine Namen) an Google Maps bzw. Apple Karten.
+  - Nur wenn jemand in der Planung auf „Straßen“ umschaltet, schickt der Server die Koordinaten der Halte einer Route (Startadresse des Teams und Familien in Besuchsreihenfolge, keine Namen oder Adressen) an den Routing-Dienst, standardmäßig den OSRM-Server des FOSSGIS e.V. in Deutschland (Nutzungsbedingungen: nur leichte Nutzung, höchstens eine Anfrage pro Sekunde; der Dienst speichert Anfragen in seinen Server-Logs). Die Koordinaten liegen praktisch auf den Häusern der Familien. Wer das vermeiden will, betreibt ein eigenes OSRM und setzt `ROUTING_URL` darauf (ohne HTTPS nur auf demselben Rechner oder im selben Docker-Netz), oder schaltet mit `ROUTING_URL=off` ab. Berechnete Routen werden höchstens 30 Tage zwischengespeichert und nicht ins Backup übernommen.
   - Schriften und Kartenbibliothek liefert die App selbst aus, es gehen keine Anfragen an Google Fonts oder andere fremde Server.
 - **Schutz im Browser:** Eine Content-Security-Policy erlaubt nur eigene Skripte und Kartenkacheln von OpenStreetMap. Die Seite lässt sich nicht in fremde Seiten einbetten. Änderungen nimmt der Server nur an, wenn sie von der App selbst kommen; so kann eine fremde Webseite das im Browser gespeicherte Passwort nicht ausnutzen. Der Docker-Container läuft ohne Zusatzrechte mit schreibgeschütztem System, nur `/data` ist beschreibbar.
 - **Verschlüsselung:** Backups und Excel-Exporte werden im Browser mit einem Passwort verschlüsselt (AES-256-GCM, Schlüssel per PBKDF2 aus dem Passwort). AES mit 256-Bit-Schlüssel gilt auch gegen Quantencomputer als sicher; entscheidend ist ein langes Passwort. Eine entschlüsselte CSV-Datei ist ungeschützt, nach Gebrauch löschen. Ausdrucke und PDFs aus dem Druckdialog sind nicht verschlüsselt.
-- **Löschen:** Einzelne Familien in „Anmeldungen“ entfernen, ganze Touren in „Touren“ löschen. Mit einer Tour verschwinden ihre Anmerkungen und alle Suchergebnisse, die keine andere Tour mehr braucht. Ältere Backup-Dateien enthalten gelöschte Daten weiter; die also ebenfalls löschen, wenn die Frist abgelaufen ist.
+- **Löschen:** Einzelne Familien in „Anmeldungen“ entfernen, ganze Touren in „Touren“ löschen. Mit einer Tour verschwinden ihre Anmerkungen, alle Suchergebnisse, die keine andere Tour mehr braucht, und alle zwischengespeicherten Straßenrouten. Ältere Backup-Dateien enthalten gelöschte Daten weiter; die also ebenfalls löschen, wenn die Frist abgelaufen ist.
 - **Anmerkungen** sind Daten über Personen: nur sachlich und knapp formulieren (z. B. „nicht geöffnet“), nichts, was man der Familie nicht auch selbst sagen würde. Familien haben nach der DSGVO ein Recht auf Auskunft und Löschung.
 - **Vorlage für die Familien:** [`docs/anmeldung-datenschutz.html`](docs/anmeldung-datenschutz.html) im Browser öffnen, rot markierte Stellen ausfüllen, drucken. Sie enthält Anmeldung, Datenschutzhinweis und Einwilligung. Das ist eine Vorlage, keine Rechtsberatung.
 
@@ -183,6 +189,7 @@ Alle Werte stehen in `.env`. Spalte „Docker“ gilt für `docker compose`, „
 | `NOMINATIM_CONTACT` | E-Mail oder URL, die bei der Adresssuche mitgeschickt wird (wünscht sich OpenStreetMap). | leer | leer |
 | `PORT` | Nur npm: Port des Servers. | `3000` (fest) | `3000` |
 | `NOMINATIM_URL` | Nur npm: eigener Nominatim-Server statt des öffentlichen. | – | `https://nominatim.openstreetmap.org` |
+| `ROUTING_URL` | Routing-Dienst für „Straßen“ auf der Karte (OSRM-Schnittstelle, Profil Auto), z. B. ein selbst gehostetes OSRM wie `http://osrm:5000`. `off` schaltet Straßenrouten ab; der Umschalter verschwindet dann. | `https://routing.openstreetmap.de/routed-car` (FOSSGIS e.V.) | wie Docker |
 
 Nach einer Änderung an `.env`: `docker compose up -d` (nicht `restart`, das liest `.env` nicht neu) bzw. `npm start` neu starten.
 
