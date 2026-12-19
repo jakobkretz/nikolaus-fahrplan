@@ -71,6 +71,7 @@ Alle Bilder zeigen eine Beispiel-Tour in Idstein (Taunus): echte Karte und Stra�
   - Eine neue Tour übernimmt auf Wunsch Teams und Einstellungen (voreingestellt) sowie Familien (nicht voreingestellt) aus der gerade geöffneten Tour.
   - Bearbeiten zwei Leute dieselbe Tour gleichzeitig, wird nichts still überschrieben. Die App meldet den Konflikt und bietet „Aktuellen Stand laden“ an. Die eigenen, noch nicht gespeicherten Änderungen gehen dabei verloren und müssen neu eingetragen werden.
 - **Bedienung:** am Handy und am Rechner, hell und dunkel, auch mit der Tastatur. Die Routenliste enthält alles, was die Karte zeigt.
+- **Weihnachtlich:** tannengrüner Kopf mit leisem Schnee und Lichterkette, dazu ein paar versteckte Überraschungen (Tipp: dreimal auf den Titel klicken). Wer am Gerät „Bewegung reduzieren“ eingestellt hat, sieht keine Animationen.
 
 ## Datenschutz
 

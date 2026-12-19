@@ -15,6 +15,7 @@
    IDEA the Nikolaus driver's route card: a red bishop's band on top, a hand-held timetable below
    PICTURE the village drawn from its own streets, each team's route in its colour with numbered stops
    COLOUR bishop red band, white paper, dark ink, gold for the active tab; teams red, blue, gold, violet
+   (on screen the "Klar & Tanne" theme block below replaces band and paper with fir green, cream and gold)
    TYPE Grenze Gotisch for the title only, Figtree for everything else
    LAYOUT red band with title and tabs; planning: map left (sticky), team timetables right; phone: stacked */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#161011);--ink:light-dark(#1f1416,#f4ecea);--mute:light-dark(#6d5e60,#b5a5a7);--line:light-dark(#e6dcdc,#3a2d2f);--panel:light-dark(#faf6f4,#201718);--band:light-dark(#a51d24,#6f1218);--gold:#e0ad2a;--road:light-dark(#d9cfcd,#4a3b3d);--warn:light-dark(#b3261e,#ff8a80);--ok:light-dark(#2c6e3f,#8fd3a0)}
@@ -98,6 +99,94 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:3px;font:700 12px F
 .sheet h1{font:700 26px/1.1 Figtree,sans-serif;margin:0 0 4px}.sheet p{margin:0 0 12px}.sheet table{font-size:12.5px}.sheet th,.sheet td{border:1px solid #999;padding:5px 6px;color:#000}.sheet th{background:#eee}.sheet .box{width:22px}
 @media print{body{background:#fff;color:#000}.sheet table{clear:both}.top,main{display:none!important}#print{display:block}.sheet{break-after:page}.sheet:last-child{break-after:auto}@page{size:A4 landscape;margin:12mm}}
 @media(prefers-reduced-motion:no-preference){.route{stroke-dasharray:6 0;transition:opacity .3s}}
+</style>
+<style>
+/* THEME "Klar & Tanne" (screen only, overrides the base styles above; print keeps the base styles).
+   Calm layout: system font, light canvas, white 18px tiles without shadows, pill buttons, segmented tabs.
+   Christmas: fir green header with falling snow, a twinkling fairy-light chain and ribbon, gold wordmark and stars.
+   Effects stop with prefers-reduced-motion. Easter eggs live in the "Seasonal extras" script before </body>. */
+@media screen{
+:root{--bg:light-dark(#f5f4ef,#0d1714);--tile:light-dark(#fff,#16221e);--ink:light-dark(#1d1d1f,#f2f0eb);--mute:light-dark(#66665f,#a9b5af);--line:light-dark(#e6e3da,#2a3a34);--panel:var(--tile);--field:light-dark(#8a8a85,#5f7169);--accent:light-dark(#006241,#5fd3a0);--accent-bg:#00754a;--red:light-dark(#b3121f,#ff7a6e);--fir:#1e3932;--goldl:#e9cf8f;--band:var(--accent-bg)}
+body{font:17px/1.47 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Figtree,system-ui,sans-serif;letter-spacing:-.022em;-webkit-font-smoothing:antialiased}
+.top{position:relative;overflow:hidden;isolation:isolate;background:radial-gradient(120% 100% at 50% -10%,#2b5148 0%,var(--fir) 55%,#142822 100%);color:#f2f0eb;padding:46px max(5vw,16px) 34px;text-align:center}
+/* falling snow */
+.top::before{content:"";position:absolute;inset:-300px 0 0;z-index:-1;pointer-events:none;opacity:.75;background:
+ radial-gradient(2px 2px at 20px 30px,#fff 50%,transparent 60%),radial-gradient(1.5px 1.5px at 90px 140px,#fff 50%,transparent 60%),radial-gradient(2.5px 2.5px at 160px 60px,#fff 50%,transparent 60%),radial-gradient(1.5px 1.5px at 230px 200px,#fff 50%,transparent 60%),radial-gradient(2px 2px at 280px 110px,#fff 50%,transparent 60%),
+ radial-gradient(3px 3px at 60px 220px,#ffffffb0 50%,transparent 60%),radial-gradient(2.5px 2.5px at 200px 260px,#ffffffb0 50%,transparent 60%),radial-gradient(3px 3px at 130px 10px,#ffffffb0 50%,transparent 60%);
+ background-size:300px 300px,300px 300px,300px 300px,300px 300px,300px 300px,420px 300px,420px 300px,420px 300px}
+/* fairy-light chain with a ribbon below */
+.top::after{content:"";position:absolute;left:0;right:0;bottom:0;height:26px;pointer-events:none;background:
+ radial-gradient(circle at 12px 10px,#ff5a5f 0 4px,#ff5a5f55 5px,transparent 9px) 0 0/72px 20px repeat-x,
+ radial-gradient(circle at 36px 13px,#f3d27a 0 4px,#f3d27a55 5px,transparent 9px) 0 0/72px 20px repeat-x,
+ radial-gradient(circle at 60px 10px,#7ee0b0 0 4px,#7ee0b055 5px,transparent 9px) 0 0/72px 20px repeat-x,
+ repeating-linear-gradient(90deg,#b3121f 0 24px,#f2f0eb 24px 30px,#cba258 30px 54px,#f2f0eb 54px 60px) 0 100%/100% 5px no-repeat}
+.top h1{color:var(--goldl);font-size:clamp(42px,6.5vw,68px);letter-spacing:0;text-shadow:0 0 24px #e9cf8f40;cursor:default;-webkit-user-select:none;user-select:none}
+.top h1::after{content:"✦"/"";display:inline-block;color:#f3d27a;font:400 .38em -apple-system,system-ui,sans-serif;vertical-align:1.4em;margin-left:.15em}
+.top h1.xmas-day::before{content:"🥾"/"";font-size:.5em;vertical-align:.3em;margin-right:.2em}
+.sub{opacity:1;color:#d4e9e2;font-size:19px;margin:8px 0 22px;letter-spacing:-.01em}
+.sub .status{opacity:.9}
+.tabs{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:#ffffff1f;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.tabs a{color:#f2f0eb;opacity:1;border-radius:999px;padding:8px 20px;font-weight:500;font-size:15px}
+.tabs a:hover{background:#ffffff1a}
+.tabs a[aria-current]{background:#f2f0eb;color:var(--fir);box-shadow:0 1px 3px #0000002e}
+.tabs a:focus-visible{outline:3px solid #f3d27a;outline-offset:2px}
+main{margin:0 auto;padding-top:34px}
+h2{font-size:32px;font-weight:600;letter-spacing:-.02em}
+main h2::before{content:"✦"/"";color:#cba258;font-size:.55em;vertical-align:.3em;margin-right:.4em}
+.panel h2::before{content:none}
+h3{font-size:21px;font-weight:600}
+.lead{font-size:19px;line-height:1.4}
+.panel{background:var(--tile);border:0;border-radius:18px;padding:24px}
+label{font-weight:500;font-size:14px;color:var(--mute)}
+input,select,textarea{background:var(--tile);border-color:var(--field);border-radius:11px;font-size:17px}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:2px;box-shadow:none}
+button{border-radius:999px;font-weight:500;padding:9px 22px;background:var(--accent-bg)}
+button:hover{filter:none;background:#006241}
+button.ghost{background:var(--tile);color:var(--accent);border-color:transparent;box-shadow:inset 0 0 0 1px var(--line)}
+button.ghost:hover{background:light-dark(#eef5f1,#1d3029)}
+button.small{padding:4px 14px}
+button.dot,.pal button{border-radius:50%;padding:0}button.dot:hover,.pal button:hover{filter:brightness(1.1)}
+.linkbtn,.linkbtn:hover{background:none;color:var(--accent);border-radius:0;padding:0}
+.seg{background:light-dark(#e6e4dc,#16221e);padding:3px;border-radius:999px;display:inline-flex;gap:2px}.seg[hidden]{display:none}
+.seg>span{padding:0 8px 0 12px;margin:0;color:var(--mute);font-size:14px}
+.seg button{background:transparent;color:var(--ink);box-shadow:none;min-height:36px;padding:4px 16px}
+.seg button[aria-pressed="true"]{background:var(--tile);color:var(--ink);border-color:transparent;box-shadow:0 1px 3px #0000001f}
+.fig{border:0;border-radius:18px;background:var(--tile)}
+.sum div{background:var(--tile);border:0;border-top:4px solid;border-radius:18px;padding:14px 18px}
+.sum b{font-size:28px;font-weight:600;letter-spacing:-.02em}
+.card{border:0;border-radius:18px;background:var(--tile)}
+.card header{padding:16px 20px}.card header h3{font-size:24px}
+.stop{padding:14px 20px}.stop .t{font-weight:600;letter-spacing:-.02em}
+.links,.qrscreen{padding:14px 20px}
+.links a,a{color:var(--accent)}.links a{font-weight:500}
+.chip{background:light-dark(#f0efe9,#22312b);border-radius:999px;padding:2px 10px}
+.chip.late{color:var(--red)}
+table{background:var(--tile)}th{font-weight:500}
+.empty{border:0;background:var(--tile);border-radius:18px}
+.empty::before{content:"❄"/"";display:block;font-size:28px;color:#9fb9ad;margin-bottom:6px}
+.warnbox{border-width:0;border-left:5px solid var(--red);background:var(--tile);border-radius:18px}
+dialog#pwDlg{border:0;border-radius:18px;background:var(--tile)}
+/* easter eggs and effects (see "Seasonal extras" script) */
+.xmas-toast:empty{display:none}.xmas-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:3000;background:var(--fir);color:#f3d27a;font-weight:600;padding:12px 22px;border-radius:999px;box-shadow:0 8px 24px #0004;animation:xmas-in .3s ease-out}
+.xmas-sleigh{position:absolute;top:10px;left:-320px;scale:-1 1;font-size:34px;white-space:nowrap;pointer-events:none;animation:xmas-sleigh 7s linear forwards}
+.xmas-spark{position:fixed;z-index:3000;pointer-events:none;color:#e0ad2a;font-size:16px;transform:translate(-50%,-50%);animation:xmas-spark .9s ease-out forwards}
+.xmas-snow{position:fixed;inset:-600px 0 0;z-index:2500;pointer-events:none;background:radial-gradient(6px 6px at 30px 40px,#fff 50%,transparent 60%),radial-gradient(4px 4px at 120px 160px,#fff 50%,transparent 60%),radial-gradient(7px 7px at 210px 80px,#fff 50%,transparent 60%),radial-gradient(5px 5px at 260px 240px,#fff 50%,transparent 60%),radial-gradient(4px 4px at 70px 260px,#fff 50%,transparent 60%),radial-gradient(5px 5px at 90px 60px,#fff 50%,transparent 60%),radial-gradient(3px 3px at 330px 200px,#fff 50%,transparent 60%),radial-gradient(6px 6px at 400px 250px,#fff 50%,transparent 60%);background-size:300px 300px,300px 300px,300px 300px,300px 300px,300px 300px,470px 300px,470px 300px,470px 300px;filter:drop-shadow(0 0 2px #1e3932a0) drop-shadow(0 1px 3px #1e393260)}
+@media(prefers-reduced-motion:no-preference){
+ .top::before{animation:xmas-fall 22s linear infinite}
+ .top::after{animation:xmas-twinkle 2.4s steps(2) infinite}
+ .top h1::after{animation:xmas-star 3s ease-in-out infinite}
+ .xmas-snow{animation:xmas-fall2 5s linear infinite}
+ button:active{transform:scale(.96)}
+}
+@keyframes xmas-fall{to{transform:translateY(300px)}}
+@keyframes xmas-fall2{to{transform:translateY(600px)}}
+@keyframes xmas-twinkle{50%{opacity:.8}}
+@keyframes xmas-star{50%{transform:scale(1.25) rotate(20deg);opacity:.8}}
+@keyframes xmas-sleigh{0%{left:-320px;transform:translateY(20px)}25%{transform:translateY(0)}50%{transform:translateY(14px)}75%{transform:translateY(-4px)}100%{left:110%;transform:translateY(8px)}}
+@keyframes xmas-spark{to{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.4);opacity:0}}
+@keyframes xmas-in{from{transform:translate(-50%,12px);opacity:0}}
+@media(max-width:600px){.top{padding:28px 16px 30px}.tabs{display:flex;justify-content:space-between}.tabs a{padding:8px 10px;font-size:14px}.sub{font-size:16px}h2{font-size:26px}}
+}
 </style>
 </head>
 <body>
@@ -499,6 +588,21 @@ window.claude?.use?.('db').then(d=>{if(!d){clearTimeout(wait);status('Nur auf di
 })}
 startSrv();
 }
+</script>
+<script>
+// Seasonal extras: decorative only, no data involved, reduced motion respected.
+{const calm=matchMedia('(prefers-reduced-motion: reduce)').matches,top=document.querySelector('.top'),h1=top&&top.querySelector('h1');
+const live=document.createElement('div');live.className='xmas-toast';live.setAttribute('role','status');document.body.appendChild(live);let tt=0;
+const toast=t=>{clearTimeout(tt);live.textContent='';setTimeout(()=>{live.textContent=t},50);tt=setTimeout(()=>{live.textContent=''},4000)};
+// Click the title three times: a sleigh crosses the header.
+let n=0,nt=0;h1?.addEventListener('click',()=>{clearTimeout(nt);nt=setTimeout(()=>{n=0},900);if(++n<3)return;n=0;toast('Ho ho ho! 🎅');if(calm||top.querySelector('.xmas-sleigh'))return;const s=document.createElement('div');s.className='xmas-sleigh';s.setAttribute('aria-hidden','true');s.textContent='🦌 🦌 🛷🎅';top.appendChild(s);s.addEventListener('animationend',()=>s.remove())});
+// Konami code (arrow keys, then B A): snow over the whole page for 12 s.
+const K=['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','b','a'];let k=0;
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.target.closest?.('input,textarea,select'))return;const key=e.key.length===1?e.key.toLowerCase():e.key;k=key===K[k]?k+1:key===K[0]?1:0;if(k<K.length)return;k=0;toast('Leise rieselt der Schnee …');if(calm||document.querySelector('.xmas-snow'))return;const d=document.createElement('div');d.className='xmas-snow';d.setAttribute('aria-hidden','true');document.body.appendChild(d);setTimeout(()=>d.remove(),12000)});
+// On 6 December: a boot next to the title and a greeting.
+const now=new Date();if(h1&&now.getMonth()===11&&now.getDate()===6){h1.classList.add('xmas-day');setTimeout(()=>toast('Frohen Nikolaustag! 🥾'),800)}
+// "Routen neu planen": a short burst of gold stars around the button.
+document.getElementById('replan')?.addEventListener('click',e=>{if(calm)return;const r=e.currentTarget.getBoundingClientRect();for(let i=0;i<12;i++){const s=document.createElement('span'),a=i/12*Math.PI*2;s.className='xmas-spark';s.setAttribute('aria-hidden','true');s.textContent='✦';s.style.left=r.left+r.width/2+'px';s.style.top=r.top+r.height/2+'px';s.style.setProperty('--dx',Math.round(Math.cos(a)*(r.width/2+30))+'px');s.style.setProperty('--dy',Math.round(Math.sin(a)*48)+'px');document.body.appendChild(s);setTimeout(()=>s.remove(),950)}})}
 </script>
 </body>
 </html>
