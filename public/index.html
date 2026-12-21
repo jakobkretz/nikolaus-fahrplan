@@ -660,13 +660,15 @@ const rgb=c=>c===0?[0,0,0,0]:[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)).concat(
 add([0]);
 const SKY=add(['#8dbace','#9ac3d3','#a9cdd8','#bad7dc','#cbdfdd','#dce5da','#ebe7d5','#f5e6cd'],['#0b1626','#0e1d30','#12263a','#173044','#1d3c4e','#254a58','#315a62','#43706e']),
 HILL=add(['#b4ccd0','#9dbcc0'],['#15303a','#1b3b41']),SNOW=add(['#bcd0dc','#d3e1e8','#e8f0f2','#fcfdfc'],['#6f8fa3','#8fadbb','#b3cad1','#d6e4e4']),
-H1=add(['#efe3c8','#e6cfa6','#dcd6c4','#6a4a38','#d9b98d'],['#2f4f50','#3b5f5c','#27403f','#16282b','#49706a']),RF=add(['#eef4f6','#ffffff','#bfd2dc'],['#c9d9de','#e9f1ee','#93aebb']),BR=add(['#a5604b','#834636'],['#6b4034','#50302a']),
+H1=add(['#efe3c8','#e6cfa6','#dcd6c4','#6a4a38','#d9b98d','#dda595','#9a6b48','#e8c477'],['#2f4f50','#3b5f5c','#27403f','#16282b','#49706a','#4e4c54','#40382f','#535d49']),RF=add(['#eef4f6','#ffffff','#bfd2dc'],['#c9d9de','#e9f1ee','#93aebb']),BR=add(['#a5604b','#834636'],['#6b4034','#50302a']),
 TR=add(['#24594a','#2f6b58','#3f7f69'],['#0c2224','#12302e','#1a403a']),SP=add(['#4d6b74','#5f7f87'],['#12302e','#1a403a']),DK=add(['#4a3528','#7d4a2a','#5d3420','#8f5a33','#f3efe6','#c22a30'],['#132326','#5d3a24','#452a1c','#6e4629','#c4cdca','#a3272d']),
 MO=add(['#fff3c4','#fff9df'],['#f3ecd2','#d9d3b8']),STAR=add(rep(0,6),['#dfe9e2','#a9bfc4','#5c7886','#274050','#274050','#5c7886']),
 LAMP=add(['#e9e4d2','#d8d4c4','#e9e4d2','#d8d4c4'],['#fff1b8','#ffe08a','#ffd46a','#ffe9a6']),CLK=add(['#ffffff'],['#ffe08a']),LGT=add(['#c22a30','#e3b44c','#f3efe6','#e3b44c','#c22a30','#f3efe6'],['#ff6a4d','#ffd873','#fff1c0','#ffb347','#ff8a5c','#ffe9a6']),
 LS=add(rep('#e8f0f2',8),['#ffeeb4','#ffe19a','#f8d184','#e9c07a','#d3b37e','#bfb091','#a9b2a6','#9ab0b0']),LH=add(rep('#9dbcc0',6),['#a98f55','#8f8250','#74754f','#5c6a50','#4a6050','#3f5a53']),
 WAT=add(['#5f9cb0','#6ba7b9','#7ab3c2','#8ec1cc','#a9d2d8','#d8ecec','#a9d2d8','#8ec1cc','#7ab3c2','#6ba7b9','#5f9cb0','#5593a8'],['#0e2432','#123040','#17404f','#1d4e5c','#2a6470','#4f8e93','#2a6470','#1d4e5c','#17404f','#123040','#0e2432','#102a38']),
 WWA=add(rep('#8ec1cc',12),['#5b3d22','#7c5327','#a8712e','#d99a3d','#ffd070','#ffe9a8','#ffd070','#d99a3d','#a8712e','#7c5327','#5b3d22','#4a3422']),
+WL=add(['#f9f1dc','#f3e1bd','#ebe6d7','#8a6449','#e9cda6','#ebbfb0','#b08158','#f4d897'],['#3b5e5e','#486f6a','#32504d','#24393c','#58807a','#5d5a61','#51483c','#646e57']),WS=add(['#d6c5a2','#c9ad80','#beb7a2','#4e3528','#bb986b','#c18878','#7a5135','#cca358'],['#233f41','#2d4c4a','#1d3231','#0d1a1d','#385a55','#3c3b44','#2d2822','#404a3a']),
+SH=add(['#35715d','#24554a','#ad3b35','#852c29','#4f768d','#3b5b6d'],['#1f5148','#173d39','#6b3034','#4a2329','#2f5063','#223c4b']),ST=add(['#b3aea3','#969186','#cbc6ba'],['#3a4e52','#2b3d41','#4a6064']),
 GLI=add(['#e8f0f2','#e8f0f2','#ffffff','#e8f0f2','#cfdfe7','#e8f0f2','#e8f0f2','#e8f0f2'],['#d6e4e4','#d6e4e4','#ffffff','#d6e4e4','#c3d6da','#d6e4e4','#d6e4e4','#d6e4e4']),
 FIG=add(['#b8262d','#8c1a22','#d8434a','#f4efe2','#d5ccb6','#b3a98f','#e3b44c','#a87a24','#efc6a2','#d59f79','#fbfaf5','#d9dcd6','#5d4231','#3f2b20','#7a5a43','#b08650','#83602f','#3b2a20','#5c4433','#8d7660','#1d1613']),
 FL=add(['#dfe3da','#cfd6d0','#dfe3da','#c3ccc7'],['#fff6d8','#ffe79a','#ffd45f','#ffe9a6']),OUT=add(['#2a2522'],['#0a1518']),
@@ -686,17 +688,50 @@ for(let i=0;i<120;i++)O[(rnd()*G*.6|0)*WW+(rnd()*WW|0)]=STAR+(rnd()*6|0);
 for(let x=0;x<WW;x++){const a=G-15+7*Math.sin(x/47+1)+3*Math.sin(x/19),b=G-7+6*Math.sin(x/38+4);for(let y=a|0;y<G+4;y++)set(x,y,HILL);for(let y=b|0;y<G+4;y++)set(x,y,HILL+1)}
 const tree=(x,h,li)=>{for(let y=0;y<h;y++){const t=y%6/6,w=Math.round(y*.2+t*2.6),Y=G+2-h+y;for(let a=-w;a<=w;a++)set(x+a,Y,a<-w/3?TR+1:bay(x+a,y)>.8?TR+2:TR);if(y%6===5&&y>3){set(x-w,Y,RF);set(x-w+1,Y-1,RF)}if(li&&y>3)for(let a=-w+1;a<w;a++)if((a*3+y*5+99)%11===0)set(x+a,Y,LGT+((a+y+60)%6))}R(x,G+2,2,2,DK);set(x,G+1-h,RF+1);if(li){R(x-1,G-h,3,1,LAMP);R(x,G-1-h,1,3,LAMP)}};
 const win=(x,y,w=4,h=5)=>{const k=WIN+6*nw++;R(x-1,y-1,w+2,h+2,H1+3);for(let b=0;b<h;b++)for(let a=0;a<w;a++)set(x+a,y+b,k+(a+b*2)%6);if(w>3)R(x+(w>>1),y,1,h,H1+3)};
-const house=(x,w,h,d,c,ws,dr,ch)=>{const y0=G+3-h,m=x+w/2;
-if(ch){R(x+w-9,y0-d+3,4,d-6,BR);R(x+w-6,y0-d+3,1,d-6,BR+1);R(x+w-10,y0-d+2,6,1,RF+1);smk.push([x+w-8,y0-d+1])} // behind the roof
-R(x,y0,w,h,H1+c);for(let y=0;y<d;y++){const s=y/d*(w/2+2);R(Math.round(m-s),y0-d+y,Math.round(2*s),1,H1+c)}
-R(x,y0,1,h,H1+3);R(x+w-1,y0,1,h,H1+3);R(x,y0,w,1,H1+3);R(x,y0+(h>>1),w,1,H1+3);R(m|0,y0,1,h>>1,H1+3);for(let i=0;i<h>>1;i++){set(x+1+i/2,y0+i,H1+3);set(x+w-2-i/2,y0+i,H1+3)}
-for(let y=-1;y<=d+1;y++){const s=y/d*(w/2+2);R(Math.round(m-s)-2,y0-d+y,3,2,y%3?RF+1:RF);R(Math.round(m+s)-1,y0-d+y,3,2,y%3?RF:RF+2)}
-if(dr!=null)R(x+dr,G-6,5,10,DK);ws.forEach(([a,b])=>win(x+a,y0+b))};
-tree(8,28);tree(20,21);house(32,34,21,13,0,[[6,3],[23,3],[6,13]],22);tree(80,24);house(90,40,17,14,1,[[7,2],[29,2],[8,10],[28,10]],18);tree(140,30);house(152,34,20,14,4,[[6,3],[23,3],[23,13]],8);tree(196,22);
-house(212,34,21,13,0,[[6,3],[23,3],[23,13]],8);house(284,38,20,15,1,[[7,3],[27,3],[27,13]],8);tree(334,30);tree(376,24);
-{const x=390,y0=G-37;R(x,y0,15,40,H1+2);R(x,y0,1,40,H1+3);R(x+14,y0,1,40,H1+3);R(x,y0+14,15,1,H1+3);for(let y=0;y<22;y++){const s=y<14?y/14*4:4+(y-14)/8*5,Y=y0-22+y;R(Math.round(x+7-s),Y,Math.round(2*s)+1,1,s>2&&y%4===0?SP+1:SP);set(Math.round(x+7-s),Y,RF+1);set(Math.round(x+7+s),Y,RF+2)}
-R(x+7,y0-27,1,5,FIG+6);R(x+6,y0-26,3,1,FIG+6);R(x+15,G-17,26,20,H1+2);for(let y=0;y<11;y++)R(x+15-(y>>2),G-28+y,26+(y>>2)*2,1,y<2?RF+1:y>8?RF+2:RF);[20,27,34].forEach(a=>win(x+a,G-11,3,8));win(x+5,G-14,4,7)}
-house(444,34,27,19,1,[[6,4],[23,4],[23,17]],8,1);tree(488,30);house(498,36,21,16,0,[[7,3],[25,3],[25,13]],9,1);tree(546,26);house(556,34,25,18,4,[[6,4],[23,4],[6,16]],21);tree(600,32);house(610,34,20,14,0,[[6,3],[23,3]],8);
+// Light comes from the left: walls have a light and a shaded side, eaves throw a shadow.
+const wall=(x,y,w,h,c)=>{for(let b=0;b<h;b++)for(let a=0;a<w;a++){const t=a/w,q=bay(x+a,y+b);set(x+a,y+b,b<2||t>.6&&q<(t-.6)*2?WS+c:t<.3&&q>t*2.6+.2?WL+c:H1+c)}};
+const stone=(x,y,w,h)=>{for(let b=0;b<h;b++)for(let a=0;a<w;a++)set(x+a,y+b,b%3===2||(a+(b/3|0)*3)%6===5?ST+1:b%3===0&&(a+(b/3|0)*3)%6<2?ST+2:ST)};
+const icicles=(x,y,w)=>{for(let a=0;a<w;a++){const n=[2,0,1,0,0,3,1,0,1,0,0][(x+a)%11];R(x+a,y,1,n,RF+(n>1?2:0))}};
+// Kinds of houses: 0 timber frame, 1 plaster with a boarded gable and a half-hipped roof, 2 long side to the street with a dormer, 3 wooden boards
+const house=(x,w,h,d,c,ws,dr,ch,kind=0)=>{const y0=G+3-h,m=x+w/2,mi=h>>1,B1=H1+3,sh=SH+(c===1||c===7?2:c===4?4:0),hip=Math.round(d*.45),rs=y=>y/d*(w/2+2);
+if(ch){const t=y0-d-(kind===2?7:1);for(let b=0;b<d-2;b++)for(let a=0;a<5;a++)set(x+w-10+a,t+b,b%3===2||(a+(b/3|0)*2)%4===3||a===4?BR+1:BR);R(x+w-11,t,7,1,BR+1);R(x+w-11,t-2,7,1,RF+1);R(x+w-11,t-1,7,1,RF);smk.push([x+w-8,t-3])} // behind the roof
+wall(x,y0,w,h,c);
+if(kind===2){R(x,y0,1,h,B1);R(x+w-1,y0,1,h,B1);
+for(let y=0;y<d;y++){const l=Math.round(x+3-y/d*6),n=x+x+w-l-l,e=((y>>1)*5+3)%7;for(let a=0;a<n;a++){const v=(a*5+(a>>3)*3)%7,q=y>d-4-(v>3?1:0);set(l+a,y0-d+1+y,y<2?RF+1:q?(a+(y&1)*2)%4===0||y===d-1?BR+1:BR:y>d-6-(v>3?1:0)?RF+2:bay(l+a,y)<a/n*.5?RF+2:RF)}}
+R(x-2,y0+1,w+4,1,B1);icicles(x-2,y0+2,w+4);
+// Dormer: its window is the last one in the list
+const [a,b]=ws[ws.length-1],X=x+a,Y=y0+b;R(X-3,Y-2,10,9,H1+c);R(X+5,Y-2,2,9,WS+c);R(X-3,Y-2,1,9,B1);R(X+6,Y-2,1,9,B1);for(let k=0;k<6;k++){R(X+1-k,Y-6+k,2+2*k,1,k<2?B1:H1+c);R(X-k-1,Y-7+k,3,2,RF+1);R(X+2+k,Y-7+k,3,2,k%3?RF:RF+1);if(k<4){set(X-k,Y-5+k,B1);set(X+3+k,Y-5+k,WS+3)}}}
+else{for(let y=0;y<d;y++){const s=rs(y),l=Math.round(m-s),n=Math.round(2*s);for(let a=0;a<n;a++){const q=bay(l+a,y0-d+y);set(l+a,y0-d+y,a>n-5||n-a<n*.4&&q<.35?WS+c:a>4&&a<n*.35&&q>.5?WL+c:H1+c)}}
+if(kind===3){// Boards: joints and light edges, hay door in the gable
+for(let a=0;a<w;a++)for(let y=y0-d;y<y0+h;y++)if(y>=y0||Math.abs(a-w/2)<rs(y-y0+d)-1){if(a%4===0)set(x+a,y,WS+c);else if(a%4===1&&(y+a*3)%9<6)set(x+a,y,WL+c)}
+R(x,y0,w,1,WS+3);R(x,y0+1,w,1,WL+c);R(x,y0+mi,w,1,WS+3);R(x,y0,2,h,B1);R(x+w-2,y0,2,h,WS+3);const Y=y0-7;R(m-4,Y,8,7,B1);R(m-3,Y+1,6,6,DK+1);for(let k=0;k<6;k++){set(m-3+k,Y+1+k,DK+3);set(m+2-k,Y+1+k,DK+3)}R(m-5,Y-1,10,1,RF+1)}
+else if(kind===1){for(let y=hip;y<d;y++)for(let a=0;a<w+4;a++){const A=x-2+a;if(Math.abs(A+.5-m)<rs(y))set(A,y0-d+y,a%4===0?WS+6:a%4===1&&(y+a)%7<4?WL+6:H1+6)}
+R(m-2,y0-6,4,5,B1);R(m-1,y0-5,2,3,WS+3);R(m-3,y0-1,6,1,RF+1);R(x-1,y0,w+2,1,B1);R(x,y0+1,w,1,WS+c);R(x,y0+2,1,h-2,WL+c);R(x+w-1,y0+2,1,h-2,WS+c)}
+else{// Timber: gable with collar beam, hatch and struts, below it two storeys with knee braces
+const kb=Math.round(d*.62),ks=Math.round(rs(kb));R(Math.round(m)-ks,y0-d+kb,2*ks,1,B1);for(let i=0;i<d-kb;i++){const k=Math.round(i*1.5);R(Math.round(m)-4-k,y0-d+kb+i,2,1,B1);R(Math.round(m)+2+k,y0-d+kb+i,2,1,B1)}
+R(m-2,y0-d+kb-5,4,5,B1);R(m-1,y0-d+kb-4,2,3,WS+3);set(m-1,y0-d+kb-4,WL+3);
+R(x,y0,w,1,B1);R(x,y0+mi,w,1,B1);R(x+1,y0+mi+1,w-2,1,WS+c);[x,x+w-1,m|0].forEach((a,k)=>{R(a,y0,1,k<2?h:mi,B1)});set(x,y0,WL+3);R(x,y0+mi,3,1,WL+3);for(let i=0;i<4;i++){set(x+1+i,y0+mi-1-i,B1);set(x+w-2-i,y0+mi-1-i,B1)}}}
+stone(x,G-2,w,6);
+// Windows with shutters and a sill full of snow
+ws.forEach(([a,b])=>{if(b>0)for(const e of [a-3,a+5]){R(x+e,y0+b-1,2,7,sh);for(let k=0;k<7;k+=2)set(x+e+1,y0+b-1+k,sh+1)}win(x+a,y0+b);R(x+a-2,y0+b+6,8,1,RF+1);if(b>0)R(x+a-1,y0+b+7,6,1,WS+c)});
+if(dr!=null){const X=x+dr;R(X-1,G-7,7,11,B1);R(X,G-6,5,10,DK+2);R(X+1,G-6,1,10,DK+1);R(X+3,G-6,1,10,DK+1);[[1,-5],[3,-5],[1,-3],[3,-3],[2,-6],[2,-2]].forEach(([a,b])=>set(X+a,G+b,TR+1));set(X+2,G-2,DK+5);set(X+4,G-1,FIG+6);R(X-2,G-8,9,1,RF+1);R(X-1,G-7,7,1,RF+2)}
+// Gable roof: barge board, thick snow with a shaded lower edge, icicles at the eaves
+if(kind!==2){for(let y=1;y<=d+1;y++){const s=rs(y);R(Math.round(m-s),y0-d+y+1,2,2,B1);R(Math.round(m+s)-2,y0-d+y+1,2,2,WS+3)}
+for(let y=-1;y<=d+1;y++){const s=rs(y),l=Math.round(m-s),e=Math.round(m+s),Y=y0-d+y;R(l-2,Y+1,3,1,RF+2);R(e-1,Y+1,3,1,RF+2);R(l-3,Y-1,4,2,RF+1);R(e-1,Y-1,4,2,y%4?RF:RF+1)}
+icicles(Math.round(m-rs(d+1))-3,y0+2,3);icicles(Math.round(m+rs(d+1)),y0+2,3);
+if(kind===1){for(let y=0;y<=hip;y++){const l=Math.round(m-rs(y))-1,n=Math.round(m+rs(y))+1-l;for(let a=0;a<n;a++){const q=y>hip-2-((a*5+(a>>2))%7>3?1:0);set(l+a,y0-d+y,q?(a+y*2)%4===0?BR+1:BR:y>hip-4?RF+2:bay(l+a,y)<a/n*.6?RF+2:RF)}}R(Math.round(m-rs(hip)),y0-d+hip+1,Math.round(2*rs(hip)),1,WS+3)}}};
+tree(8,28);tree(20,21);house(32,34,16,14,7,[[5,4],[25,4],[15,-7]],15,0,2);tree(80,24);house(90,40,21,15,6,[[7,3],[29,3],[7,13],[29,13]],18,0,3);tree(140,30);house(152,34,20,14,4,[[6,3],[23,3],[23,13]],8);tree(196,22);
+house(212,34,21,16,7,[[6,3],[23,3],[23,13]],8,0,1);house(284,38,20,15,1,[[7,3],[27,3],[27,13]],8);tree(334,30);tree(376,24);
+// Church: stone walls with corner blocks, shingled spire, pointed windows, buttresses
+{const x=390,y0=G-37,arch=(a,y,w,h)=>{win(a,y,w,h);set(a,y,H1+3);set(a+w-1,y,H1+3);R(a-1,y+h+1,w+2,1,RF+1)};
+const block=(x,y,w,h)=>{wall(x,y,w,h,2);for(let b=3;b<h;b+=4)for(let a=(b*3)%7;a<w-3;a+=7)R(x+a,y+b,3,1,a>w*.55?WS+2:WL+2)};
+block(x,y0,15,40);for(let b=0;b<40;b+=4){R(x,y0+b,b%8?2:3,3,WL+2);R(x+(b%8?13:12),y0+b,b%8?2:3,3,WS+2)}R(x-1,y0,17,1,H1+3);R(x-1,y0+14,17,1,ST+2);R(x-1,y0+15,17,1,ST+1);R(x-1,y0+13,17,1,RF+1);
+for(let y=0;y<22;y++){const s=y<14?y/14*4:4+(y-14)/8*5,Y=y0-22+y,l=Math.round(x+7-s),n=Math.round(2*s)+1;for(let a=0;a<n;a++)set(l+a,Y,(a+(y>>1)*2)%4===0||a>n*.7?SP:SP+1);set(l,Y,RF+1);if(y>9&&y%3)set(l+1,Y,RF);set(l+n-1,Y,RF+2)}
+R(x+7,y0-27,1,5,FIG+6);R(x+6,y0-26,3,1,FIG+6);block(x+15,G-17,26,20);R(x+15,G-17,1,20,WS+2);
+for(let y=0;y<11;y++){const l=x+15-(y>>2),n=26+(y>>2)*2;for(let a=0;a<n;a++)set(l+a,G-28+y,y<2?RF+1:y>7+((a*5+3)%7>3?1:0)?(a+y*2)%4?SP+1:SP:y>5+((a*5+3)%7>3?1:0)?RF+2:bay(l+a,y)<a/n*.5?RF+2:RF)}icicles(x+15,G-17,28);
+[17,24,31,38].forEach(a=>{R(x+a,G-13,2,16,ST);R(x+a+1,G-13,1,16,ST+1);R(x+a,G-14,2,1,RF+1)});stone(x,G-2,41,6);
+[20,27,34].forEach(a=>arch(x+a,G-11,3,8));arch(x+5,G-14,4,7)}
+house(444,34,27,19,1,[[6,4],[23,4],[23,17]],8,1);tree(488,30);house(498,36,17,15,5,[[5,4],[27,4],[16,-7]],16,1,2);tree(546,26);house(556,34,23,18,4,[[6,4],[23,4],[6,14]],21,0,1);tree(600,32);house(610,34,20,14,6,[[6,3],[23,3]],8,0,3);
 for(let x=0;x<WW;x++){const a=bank(x),b=ufer(x);for(let y=a;y<H;y++)if(y<b){const v=1+(y-a)/(b-a)*2.2;set(x,y,y===a?SNOW+3:rnd()<.03?GLI+(rnd()*8|0):SNOW+Math.min(3,Math.floor(v)+(v%1>bay(x,y)?1:0)))}else if(y===b)set(x,y,SNOW);else{const r=y-H+9,s=Math.floor((x*.55+r*2.3+3*Math.sin(r*1.7)+2*Math.sin(x/7+r))/1.15);set(x,y,WAT+(s%12+12)%12)}}
 tree(264,33,1);
 const lamps=[84,204,440,540].map(x=>{R(x,G-14,1,19,OUT);R(x-1,G+4,3,1,OUT);R(x-1,G-19,3,4,LAMP);R(x-2,G-20,5,1,OUT);R(x-1,G-21,3,1,RF+1);return[x,G-15]});
@@ -727,8 +762,8 @@ for(let w=0;w<nw;w++)for(let i=0;i<6;i++){const o=(t*(2+w%3)+i+w)%6,a=WON[o|0],b
 const paint=()=>{if(!ready)return;if(m<1)cyc(PD,Q);if(m>0)cyc(PN,QN);const D=img.data;let e=0;
 for(let y=0;y<H;y++)for(let x=0;x<W;x++,e+=4){const q=y*WW+x+vx,o=O[q];let a,b;if(m<1)a=o&&Q[o][3]?Q[o]:Q[A[q]];if(m>0)b=o&&QN[o][3]?QN[o]:QN[N[q]];if(m===0||m===1){a=a||b;D[e]=a[0];D[e+1]=a[1];D[e+2]=a[2]}else for(let c=0;c<3;c++)D[e+c]=a[c]+(b[c]-a[c])*m;D[e+3]=255}
 cx.putImageData(img,0,0)};
-// How many windows are lit; in dark mode ten more people are at home.
-const goal=k=>k<Math.min(nw,lit+(dark?10:0));
+// How many windows are lit: a few by day, seven more than lit at night (30 of 31 on 23 December), all of them above 99.
+const goal=k=>k<(lit>99?nw:dark?Math.min(nw,lit+7):Math.min(5,Math.ceil(lit/5)));
 const jump=()=>{m=dark?1:0;ORD.forEach((w,k)=>{lv[w]=goal(k)?1:0;del[w]=0})};
 return{cv,get W(){return W},get vx(){return vx},get nw(){return nw||NW},
 size(){const w=box.clientWidth,h=box.clientHeight;if(!w||!h)return;const s=w<1180?2:Math.max(w<1900?3:4,Math.ceil(w/WW)),a=Math.ceil(w/s),b=Math.ceil(h/s);if(a===W&&b===H)return;const nh=b!==H;W=a;H=b;vx=Math.max(0,Math.min(WW-W,Math.round(326-W/2)));cv.width=W;cv.height=H;cv.style.width=W*s+'px';cv.style.height=H*s+'px';img=cx.createImageData(W,H);if(nh){build();ct='';clock();fig(off0)}const f=!ready;ready=true;if(f)jump();paint()},
@@ -739,7 +774,7 @@ step(dt,run){if(run)t+=dt;let ch=run;const g=dark?1:0;if(m!==g){m=Math.abs(g-m)<
 const live=document.createElement('div');live.className='nw';live.setAttribute('role','status');document.body.appendChild(live);let tt=0;
 document.addEventListener('hinweis',e=>say(e.detail));
 const say=t=>{clearTimeout(tt);live.textContent='';setTimeout(()=>{live.textContent=t},50);tt=setTimeout(()=>{live.textContent=''},4000)};
-// The village is an Advent calendar: in December one more window is lit every day, all of them from the 24th. Otherwise nine.
+// The village is an Advent calendar: in December one more window is lit every night, all of them from the 24th. By day only a few are lit.
 const ruhe=matchMedia('(prefers-reduced-motion: reduce)'),lit=!dec?9:now.getDate()<24?now.getDate():99,root=document.documentElement,mq=matchMedia('(prefers-color-scheme: dark)'),isDark=()=>root.dataset.theme?root.dataset.theme==='dark':mq.matches;
 // 5 and 6 December: boots stand in front of a door.
 if(dec&&(now.getDate()===5||now.getDate()===6)){DORF.cv.dataset.tag6=1;if(now.getDate()===6)setTimeout(()=>say('Frohen Nikolaustag!'),800)}
@@ -753,7 +788,7 @@ setInterval(()=>DORF.clock(),5000);
 if(window.IntersectionObserver)new IntersectionObserver(([e])=>{seen=e.isIntersecting}).observe(DORF.cv);
 // Click the title three times: every window lights up and Nikolaus walks through the village.
 let n=0,nt=0;
-h1.addEventListener('click',()=>{clearTimeout(nt);nt=setTimeout(()=>{n=0},900);if(++n<3)return;n=0;say('Lasst uns froh und munter sein!');if(way>=0)return;DORF.light(99,ruhe.matches);if(ruhe.matches){setTimeout(()=>DORF.light(lit,true),6000);return}way=0});
+h1.addEventListener('click',()=>{clearTimeout(nt);nt=setTimeout(()=>{n=0},900);if(++n<3)return;n=0;say('Lasst uns froh und munter sein!');if(way>=0)return;DORF.light(999,ruhe.matches);if(ruhe.matches){setTimeout(()=>DORF.light(lit,true),6000);return}way=0});
 // 20 pictures a second are enough for pixel art. The walk leaves on the right and comes back from the left.
 let lt=0;const tick=ms=>{requestAnimationFrame(tick);if(ms-lt<48)return;const dt=Math.min(.1,(ms-lt)/1000);lt=ms;if(!seen||ruhe.matches)return;
   if(way>=0){way+=dt*26;const r=DORF.vx+DORF.W-270,l=390-DORF.vx;if(way>=r+l){way=-1;DORF.walk();DORF.light(lit)}else DORF.walk(Math.round(way<r?way:way-r-l))}

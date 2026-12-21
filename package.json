@@ -1,6 +1,6 @@
 {
   "name": "nikolaus-fahrplan",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Routenplaner für Nikolaus-Besuche: Teams, Anmeldungen, automatische Routen, Tour-Archiv, Ausdruck.",
   "main": "server.js",
   "scripts": {
