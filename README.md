@@ -12,7 +12,7 @@ Gedacht für Pfarreien, Vereine und Nachbarschaften, die jedes Jahr ein paar Dut
 
 Alle Bilder zeigen eine Beispiel-Tour in Idstein (Taunus): echte Karte und Straßen, aber erfundene Familien.
 
-**Planung:** Die App verteilt die Familien auf die Teams und zeigt jede Route auf der Karte, mit Uhrzeit für jeden Halt. Die Übersicht oben zeigt den ganzen Abend als Zeitleiste: ein Block pro Besuch, dazwischen die Fahrt. Pfeile zeigen die Fahrtrichtung, das dunkle Feld mit „S“ ist der Startpunkt.
+**Planung:** Die App verteilt die Familien auf die Teams und zeigt jede Route auf der Karte, mit Uhrzeit für jeden Halt. Die Übersicht oben zeigt den ganzen Abend als Zeitleiste: ein Block pro Besuch, dazwischen die Fahrt. Pfeile zeigen die Fahrtrichtung, das dunkle Feld mit „S“ ist der Startpunkt. Eine Straße, die hin und zurück gefahren wird, zeigt zwei Spuren. Rot umrandete Blöcke in der Zeitleiste verfehlen ihre Wunschzeit; ein Klick auf einen Block oder Kartenpunkt springt zur Familie.
 
 ![Planung mit Karte und Routen der drei Teams](docs/screenshots/planung.png)
 
@@ -28,7 +28,7 @@ Alle Bilder zeigen eine Beispiel-Tour in Idstein (Taunus): echte Karte und Stra�
 
 ![Teams mit Besetzung und Startzeit, daneben die Einstellungen](docs/screenshots/teams.png)
 
-**Ausdruck pro Team:** alle Halte mit Uhrzeit, Hinweisen und einer Abhak-Spalte, dazu QR-Codes, die die Route in Google Maps oder Apple Karten öffnen.
+**Ausdruck pro Team** (A4 hoch, auch in Schwarz-Weiß gut lesbar): alle Halte mit großer Uhrzeit, Hinweisen, Notizzeile und Kästchen zum Abhaken, dazu QR-Codes, die die Route in Google Maps oder Apple Karten öffnen.
 
 ![Gedrucktes Routenblatt für Team 1 mit QR-Codes](docs/screenshots/druck.png)
 
@@ -37,9 +37,9 @@ Alle Bilder zeigen eine Beispiel-Tour in Idstein (Taunus): echte Karte und Stra�
 1. **Anmeldungen sammeln.** Die Familien füllen den Zettel aus der [Vorlage](docs/anmeldung-datenschutz.html) aus (Anmeldung, Datenschutzhinweis, Einwilligung).
 2. **Teams anlegen** (Tab „Teams“): Name, Besetzung, Startadresse, Startzeit. Ein Klick auf den farbigen Kreis ändert die Teamfarbe für Karte und Zeitplan. Rechts die Einstellungen, vor allem der **Standard-Ort**, z. B. „12345 Musterdorf“.
 3. **Familien eintragen** (Tab „Anmeldungen“): einzeln oder als Liste aus Excel einfügen. Beim ersten Start sind Beispielfamilien aus einem erfundenen Musterdorf drin. Sie verschwinden mit der ersten eigenen Anmeldung oder mit „Beispiel löschen und leer anfangen“.
-4. **Planen** (Tab „Planung“): „Routen neu planen“. Danach lassen sich Familien per Auswahl in ein anderes Team schieben und Kartenpunkte per Ziehen korrigieren.
-5. **Drucken:** „Alle Routen drucken“ gibt jedem Team ein Blatt mit QR-Codes fürs Navi. Der Ausdruck ist auch die Rückfallebene, wenn unterwegs kein Netz da ist.
-6. **Am Abend:** Die Teams öffnen die Route per QR-Code in Google Maps oder Apple Karten. Wer will, trägt nach jedem Besuch eine kurze Anmerkung in der Planung ein (z. B. „nicht angetroffen“), auch auf dem Handy.
+4. **Planen** (Tab „Planung“): „Routen neu planen“. Danach lassen sich Familien mit „Team ändern“ in ein anderes Team schieben und Kartenpunkte per Ziehen korrigieren.
+5. **Drucken:** „Alle Routen drucken“ (am Handy unter „Drucken, Export“) gibt jedem Team ein Blatt mit QR-Codes fürs Navi. Der Ausdruck ist auch die Rückfallebene, wenn unterwegs kein Netz da ist.
+6. **Am Abend:** Die Teams öffnen die Route per QR-Code in Google Maps oder Apple Karten. Oben in der Planung lässt sich ein Team auswählen, dann zeigt das Gerät nur dessen Route und den nächsten Halt mit „Navi starten“ und „Erledigt“. Die Häkchen gelten nur auf diesem Gerät. Wer will, trägt nach jedem Besuch über „Anmerkung“ eine kurze Notiz ein (z. B. „nicht angetroffen“), auch auf dem Handy.
 7. **Danach:** Backup ziehen und die Tour löschen, wenn die Löschfrist aus dem Datenschutzhinweis erreicht ist. Fürs nächste Jahr eine neue Tour anlegen, die Teams und Einstellungen übernimmt.
 
 ## Was die App kann
