@@ -10,23 +10,23 @@ Gedacht für Pfarreien, Vereine und Nachbarschaften, die jedes Jahr ein paar Dut
 
 ## So sieht es aus
 
-Alle Bilder zeigen eine Beispiel-Tour in Idstein (Taunus): echte Karte und Straßen, aber erfundene Familien.
+Alle Bilder zeigen eine Beispiel-Tour in Idstein (Taunus): echte Karte und Straßen, aber erfundene Familien. Sie erscheinen hell oder dunkel, passend zu deiner Einstellung auf GitHub.
 
 **Planung:** Die App verteilt die Familien auf die Teams und zeigt jede Route auf der Karte, mit Uhrzeit für jeden Halt. Die Übersicht oben zeigt den ganzen Abend als Zeitleiste: ein Block pro Besuch, dazwischen die Fahrt. Pfeile zeigen die Fahrtrichtung, das dunkle Feld mit „S“ ist der Startpunkt. Eine Straße, die hin und zurück gefahren wird, zeigt zwei Spuren. Rot umrandete Blöcke in der Zeitleiste verfehlen ihre Wunschzeit; ein Klick auf einen Block oder Kartenpunkt springt zur Familie.
 
-![Planung mit Karte und Routen der drei Teams](docs/screenshots/planung.png)
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/planung-dunkel.png"><img alt="Planung mit Karte und Routen der drei Teams" src="docs/screenshots/planung.png"></picture>
 
 **Routen entlang der Straßen:** Mit dem Umschalter „Straßen“ folgen die Linien den echten Straßen, und die Fahrzeiten im Zeitplan kommen aus der Straßenroute. Fahren zwei Teams dieselbe Straße, liegen ihre Linien nebeneinander. Standard ist die Luftlinie.
 
-![Planung mit Routen entlang der Straßen und Umschalter Luftlinie/Straßen](docs/screenshots/planung-strassen.png)
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/planung-strassen-dunkel.png"><img alt="Planung mit Routen entlang der Straßen und Umschalter Luftlinie/Straßen" src="docs/screenshots/planung-strassen.png"></picture>
 
 **Anmeldungen:** Familien einzeln eintragen oder als Liste einfügen. Ein Haken zeigt, dass die Adresse auf der Karte gefunden wurde.
 
-![Liste der Anmeldungen und Formular für eine neue Anmeldung](docs/screenshots/anmeldungen.png)
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/anmeldungen-dunkel.png"><img alt="Liste der Anmeldungen und Formular für eine neue Anmeldung" src="docs/screenshots/anmeldungen.png"></picture>
 
 **Teams und Einstellungen:** Besetzung, Startadresse und Startzeit pro Team, dazu Besuchsdauer, Wunschzeiten und Standard-Ort.
 
-![Teams mit Besetzung und Startzeit, daneben die Einstellungen](docs/screenshots/teams.png)
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/teams-dunkel.png"><img alt="Teams mit Besetzung und Startzeit, daneben die Einstellungen" src="docs/screenshots/teams.png"></picture>
 
 **Ausdruck pro Team** (A4 hoch, auch in Schwarz-Weiß gut lesbar, links Platz zum Abheften): alle Halte mit großer Uhrzeit, Hinweisen, Notizzeile und Kästchen zum Abhaken, dazu QR-Codes, die die Route in Google Maps oder Apple Karten öffnen.
 
