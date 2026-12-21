@@ -28,7 +28,7 @@ Alle Bilder zeigen eine Beispiel-Tour in Idstein (Taunus): echte Karte und Stra�
 
 ![Teams mit Besetzung und Startzeit, daneben die Einstellungen](docs/screenshots/teams.png)
 
-**Ausdruck pro Team** (A4 hoch, auch in Schwarz-Weiß gut lesbar): alle Halte mit großer Uhrzeit, Hinweisen, Notizzeile und Kästchen zum Abhaken, dazu QR-Codes, die die Route in Google Maps oder Apple Karten öffnen.
+**Ausdruck pro Team** (A4 hoch, auch in Schwarz-Weiß gut lesbar, links Platz zum Abheften): alle Halte mit großer Uhrzeit, Hinweisen, Notizzeile und Kästchen zum Abhaken, dazu QR-Codes, die die Route in Google Maps oder Apple Karten öffnen.
 
 ![Gedrucktes Routenblatt für Team 1 mit QR-Codes](docs/screenshots/druck.png)
 
