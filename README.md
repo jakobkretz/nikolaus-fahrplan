@@ -12,7 +12,7 @@ Gedacht für Pfarreien, Vereine und Nachbarschaften, die jedes Jahr ein paar Dut
 
 Alle Bilder zeigen eine Beispiel-Tour in Idstein (Taunus): echte Karte und Straßen, aber erfundene Familien.
 
-**Planung:** Die App verteilt die Familien auf die Teams und zeigt jede Route auf der Karte, mit Uhrzeit für jeden Halt. Pfeile zeigen die Fahrtrichtung, das dunkle Feld mit „S“ ist der Startpunkt.
+**Planung:** Die App verteilt die Familien auf die Teams und zeigt jede Route auf der Karte, mit Uhrzeit für jeden Halt. Die Übersicht oben zeigt den ganzen Abend als Zeitleiste: ein Block pro Besuch, dazwischen die Fahrt. Pfeile zeigen die Fahrtrichtung, das dunkle Feld mit „S“ ist der Startpunkt.
 
 ![Planung mit Karte und Routen der drei Teams](docs/screenshots/planung.png)
 
@@ -71,7 +71,7 @@ Alle Bilder zeigen eine Beispiel-Tour in Idstein (Taunus): echte Karte und Stra�
   - Eine neue Tour übernimmt auf Wunsch Teams und Einstellungen (voreingestellt) sowie Familien (nicht voreingestellt) aus der gerade geöffneten Tour.
   - Bearbeiten zwei Leute dieselbe Tour gleichzeitig, wird nichts still überschrieben. Die App meldet den Konflikt und bietet „Aktuellen Stand laden“ an. Die eigenen, noch nicht gespeicherten Änderungen gehen dabei verloren und müssen neu eingetragen werden.
 - **Bedienung:** am Handy und am Rechner, hell und dunkel, auch mit der Tastatur. Die Routenliste enthält alles, was die Karte zeigt.
-- **Weihnachtlich:** tannengrüner Kopf mit leisem Schnee und Lichterkette, dazu ein paar versteckte Überraschungen (Tipp: dreimal auf den Titel klicken). Wer am Gerät „Bewegung reduzieren“ eingestellt hat, sieht keine Animationen.
+- **Weihnachtlich:** Im Kopf steht ein verschneites Dorf. Im Dezember geht dort jeden Tag ein Fenster mehr an, wie im Adventskalender. Dazu gibt es ein paar versteckte Überraschungen (Tipp: dreimal auf den Titel klicken). Wer am Gerät „Bewegung reduzieren“ eingestellt hat, sieht keine Animationen.
 
 ## Datenschutz
 
