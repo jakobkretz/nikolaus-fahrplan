@@ -653,8 +653,9 @@ startSrv();
 </script>
 <script>
 // Seasonal extras: decorative only, no family data involved, reduced motion respected.
-// Header picture: pixel art with colour cycling. The village is drawn once as palette numbers; snow, brook, smoke,
-// windows and lantern move only because the palette moves. Light and dark mode are two palettes for the same picture.
+// Header picture: pixel art with colour cycling. The village is drawn once as palette numbers; snow, brook,
+// windows and lantern move only because the palette moves. Smoke too; nothing is drawn half transparent.
+// Light and dark mode are two palettes for the same picture.
 const DORF=(()=>{const cv=document.getElementById('dorf'),cx=cv.getContext('2d'),box=cv.parentNode,WW=640,PD=[],PN=[];
 const rgb=c=>c===0?[0,0,0,0]:[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)).concat(255),add=(d,n=d)=>{const i=PD.length;d.forEach((c,k)=>{PD.push(rgb(c));PN.push(rgb(n[k]))});return i},rep=(c,n)=>Array(n).fill(c);
 add([0]);
@@ -672,7 +673,14 @@ SH=add(['#35715d','#24554a','#ad3b35','#852c29','#4f768d','#3b5b6d'],['#1f5148',
 GLI=add(['#e8f0f2','#e8f0f2','#ffffff','#e8f0f2','#cfdfe7','#e8f0f2','#e8f0f2','#e8f0f2'],['#d6e4e4','#d6e4e4','#ffffff','#d6e4e4','#c3d6da','#d6e4e4','#d6e4e4','#d6e4e4']),
 FIG=add(['#b8262d','#8c1a22','#d8434a','#f4efe2','#d5ccb6','#b3a98f','#e3b44c','#a87a24','#efc6a2','#d59f79','#fbfaf5','#d9dcd6','#5d4231','#3f2b20','#7a5a43','#b08650','#83602f','#3b2a20','#5c4433','#8d7660','#1d1613']),
 FL=add(['#dfe3da','#cfd6d0','#dfe3da','#c3ccc7'],['#fff6d8','#ffe79a','#ffd45f','#ffe9a6']),OUT=add(['#2a2522'],['#0a1518']),
-S1=add(['#ffffff',...rep(0,35)]),S2=add(['#f6fbfc',...rep(0,27)],['#b9ccd2',...rep(0,27)]),SM=add(['#dfe6e6','#d3dde0',0,'#c9d6da','#dfe6e6',0,0,'#d3dde0'],['#5f7a84','#54707b',0,'#4a6670','#5f7a84',0,0,'#54707b']);
+S1=add(['#ffffff',...rep(0,35)]),S2=add(['#f6fbfc',...rep(0,27)],['#b9ccd2',...rep(0,27)]);
+// Footprints: for each of the four snow tones eight steps from barely visible to fresh.
+const FT=PD.length;for(let i=0;i<4;i++)for(let k=1;k<9;k++)for(const P of [PD,PN])P.push(P[SNOW+i].map((v,c)=>c<3?v*(1-k/8*[.44,.33,.25][c]):v));
+// Smoke: four heights, each paler than the one below, times three rings (core, body, rim). One ring is a cycle of twelve numbers from
+// the top of a puff to its bottom: h light, m middle, l shade, . = gap. As the numbers move on, the puffs rise.
+const SM=PD.length,PUFF=['hhhmmmmlllll','hhhmmmmlll..','.hmmmml.....'];
+[[['#f7f9f9','#e6ecee','#cdd8dd'],['#a3b3b8','#7d9098','#5c707a']],[['#eaf0f1','#dae4e7','#c4d4da'],['#758a93','#5b707b','#445a67']],[['#d3e3e8','#c6dae1','#b6cfd9'],['#475d6b','#384d5c','#2c4050']],[['#bdd6df','#b0cdd9','#a6c7d4'],['#293c4d','#223446','#1c2d40']]]
+.forEach(([d,n])=>PUFF.forEach(p=>{const f=c=>[...p].map(z=>z==='.'?0:c['hml'.indexOf(z)]);add(f(d),f(n))}));
 // Every window has its own six numbers after WIN: off = dark glass, on = warm and flickering.
 const WIN=PD.length,NW=60,WON=['#ffd873','#ffcb5c','#f7b945','#ffcf66','#ffdd80','#f2b040'].map(rgb);add(rep('#54707a',NW*6),rep('#142a2f',NW*6));
 // Nikolaus and Knecht Ruprecht: 64 px wide, letters = colour from FIG, w = lantern glass, . = transparent; feet are drawn in fig().
@@ -694,7 +702,7 @@ const stone=(x,y,w,h)=>{for(let b=0;b<h;b++)for(let a=0;a<w;a++)set(x+a,y+b,b%3=
 const icicles=(x,y,w)=>{for(let a=0;a<w;a++){const n=[2,0,1,0,0,3,1,0,1,0,0][(x+a)%11];R(x+a,y,1,n,RF+(n>1?2:0))}};
 // Kinds of houses: 0 timber frame, 1 plaster with a boarded gable and a half-hipped roof, 2 long side to the street with a dormer, 3 wooden boards
 const house=(x,w,h,d,c,ws,dr,ch,kind=0)=>{const y0=G+3-h,m=x+w/2,mi=h>>1,B1=H1+3,sh=SH+(c===1||c===7?2:c===4?4:0),hip=Math.round(d*.45),rs=y=>y/d*(w/2+2);
-if(ch){const t=y0-d-(kind===2?7:1);for(let b=0;b<d-2;b++)for(let a=0;a<5;a++)set(x+w-10+a,t+b,b%3===2||(a+(b/3|0)*2)%4===3||a===4?BR+1:BR);R(x+w-11,t,7,1,BR+1);R(x+w-11,t-2,7,1,RF+1);R(x+w-11,t-1,7,1,RF);smk.push([x+w-8,t-3])} // behind the roof
+if(ch){const t=y0-d-(kind===2?7:1);for(let b=0;b<d-2;b++)for(let a=0;a<5;a++)set(x+w-10+a,t+b,b%3===2||(a+(b/3|0)*2)%4===3||a===4?BR+1:BR);R(x+w-11,t,7,1,BR+1);R(x+w-11,t-1,2,1,RF+1);R(x+w-6,t-1,2,1,RF);R(x+w-9,t-3,3,3,BR);R(x+w-7,t-3,1,3,BR+1);R(x+w-9,t-4,3,1,WS+3);smk.push([x+w-8,t-6])} // behind the roof; an open clay pot on top, snow beside it
 wall(x,y0,w,h,c);
 if(kind===2){R(x,y0,1,h,B1);R(x+w-1,y0,1,h,B1);
 for(let y=0;y<d;y++){const l=Math.round(x+3-y/d*6),n=x+x+w-l-l,e=((y>>1)*5+3)%7;for(let a=0;a<n;a++){const v=(a*5+(a>>3)*3)%7,q=y>d-4-(v>3?1:0);set(l+a,y0-d+1+y,y<2?RF+1:q?(a+(y&1)*2)%4===0||y===d-1?BR+1:BR:y>d-6-(v>3?1:0)?RF+2:bay(l+a,y)<a/n*.5?RF+2:RF)}}
@@ -736,25 +744,33 @@ for(let x=0;x<WW;x++){const a=bank(x),b=ufer(x);for(let y=a;y<H;y++)if(y<b){cons
 tree(264,33,1);
 const lamps=[84,204,440,540].map(x=>{R(x,G-14,1,19,OUT);R(x-1,G+4,3,1,OUT);R(x-1,G-19,3,4,LAMP);R(x-2,G-20,5,1,OUT);R(x-1,G-21,3,1,RF+1);return[x,G-15]});
 if(cv.dataset.tag6)[[246,1],[251,2],[256,3]].forEach(([x,c])=>{R(x,G+3,3,5,DK+c);R(x,G+6,4,2,DK+c);R(x,G+2,3,1,DK+4);set(x+1,G+1,DK+5)});
-smk.forEach(([x,y])=>{for(let i=0;i<34&&y-i>=0;i++){const c=x+Math.round(3*Math.sin(i/7)+i/5),w=1+(i/11|0);for(let a=0;a<=w;a++)if(bay(c+a,y-i)>i/40)O[(y-i)*WW+c+a]=SM+(i+a*2)%8}});
+smk.forEach(([sx,sy],s)=>{for(let u=0;u<46&&sy+1-u>=0;u++){const y=sy+1-u,c=sx+Math.round(u*u*.007+1.6*Math.sin(u/7+s*2)*Math.min(1,u/12)),hw=1+u*.11;
+for(let a=-Math.ceil(hw);a<=hw;a++){const n=Math.abs(a)/(hw+.3),q=bay(c+a,y);if(n>1||q<(u-32)/14)continue;O[y*WW+c+a]=SM+Math.max(0,Math.min(3,Math.floor(u/11+q-.5)))*36+(u<5||n<.45?0:n<.8?12:24)+((y-Math.round(3.5*n*n)+s*5)%12+12)%12}}});
 // Snow: every lane is a fixed track, one lit number runs down it.
 for(let n=0;n<230;n++){const near=n%3===0,L=near?36:28,x0=rnd()*WW,ph=rnd()*L|0,am=near?3:1.6,f=rnd()*6;for(let y=0;y<(near?H:G+6);y++){const q=y*WW+(Math.round(x0+am*Math.sin(y/11+f)+y*.12)+WW)%WW;if(!O[q])O[q]=(near?S1:S2)+(y+ph)%L}}
 N0=B.slice();lamps.forEach(([x,y])=>glow(N0,x,y,24,.8));for(const c of [...lamps.map(l=>l[0]),412,419,426])for(let y=H-8;y<H;y++)for(let x=c-3;x<c+4;x++){const q=y*WW+x,i=N0[q];if(i>=WAT&&i<WAT+12&&bay(x,y)>Math.abs(x-c)/5)N0[q]=WWA+i-WAT}
 ORD=[...Array(nw).keys()].map(i=>[(i*29+11)%53+i/99,i]).sort((a,b)=>a[0]-b[0]).map(x=>x[1])};
 // The church clock shows the time of the device: dark short hour hand, brown long minute hand.
-let ct='',off0;const clock=()=>{const d=new Date(),h=d.getHours()%12,mi=d.getMinutes(),k=h+':'+mi;if(k===ct||!B)return false;ct=k;const put=(x,y,i)=>{const q=(G-30+y)*WW+397+x;if(q>=0)B[q]=N0[q]=i};
+let ct='',off0=[];const clock=()=>{const d=new Date(),h=d.getHours()%12,mi=d.getMinutes(),k=h+':'+mi;if(k===ct||!B)return false;ct=k;const put=(x,y,i)=>{const q=(G-30+y)*WW+397+x;if(q>=0)B[q]=N0[q]=i};
 for(let y=-4;y<5;y++)for(let x=-4;x<5;x++){const r=x*x+y*y;if(r<21)put(x,y,r<14?CLK:OUT)}const hand=(a,l,i)=>{for(let n=0;n<=l;n++)put(Math.round(Math.sin(a)*n),Math.round(-Math.cos(a)*n),i)};hand(mi*Math.PI/30,3,BR);hand((h+mi/60)*Math.PI/6,2,OUT);return true};
 // Warm light around a lamp, dark mode only: snow, trees and water get their warm numbers.
 const glow=(T,lx,ly,r,st)=>{for(let y=Math.max(0,ly-r);y<Math.min(H,ly+r);y++)for(let x=Math.max(0,lx-r-9);x<Math.min(WW,lx+r+10);x++){const d=Math.hypot((x-lx)*.82,(y-ly)*(y>ly?1.4:1.25))/r;if(d>1||d>.55&&bay(x,y)<(d-.55)/.45)continue;const q=y*WW+x,i=T[q],k=Math.max(0,Math.min(7,(d+(1-st)*.5)*8+(bay(x,y)-.5)*1.5|0));
 if(i>=SNOW&&i<SNOW+4||i>=GLI&&i<GLI+8)T[q]=LS+k;else if(i>=WAT&&i<WAT+12&&bay(x,y)>d)T[q]=WWA+i-WAT;else if((i>=HILL&&i<HILL+2||i>=TR&&i<TR+3)&&d<.75&&bay(x,y)>d*1.2)T[q]=LH+Math.min(5,k)}};
+// Footprints: made every 10 px on the way T, they fade evenly over 150 px as the snow covers them. The way leads r px to the
+// right, out of the picture, then l px from the left back to the start; standing still means T=0, the trail comes from the left.
+// Fading means stepping through the eight numbers of the snow tone below, in lantern light through the darker glow numbers.
+const track=(T,r,l)=>{const step=(x,j,age)=>{const z=age<0?-1:Math.ceil(8*Math.min(1,age/8+.3)*Math.max(0,1-age/150)**1.2)-1;if(z<0)return;const y=FY-1-(j&1)*2;
+for(let a=0;a<5;a++)for(let b=0;b<2;b++){const q=(y-b)*WW+x+a-2,i=B[q],k=N[q],g=i>=GLI&&i<GLI+8?3:i-SNOW;if(a===1||x+a<2||x+a-2>=WW||g<0||g>3||A[q]>=FT&&A[q]<FT+32&&(A[q]-FT)%8>=z)continue; // heel, gap, sole
+A[q]=FT+g*8+z;N[q]=k>=LS&&k<LS+8?Math.min(LS+7,k+(z>>1)):A[q]}};
+for(const x0 of [304,349]){for(let j=-15;j*10<=Math.min(T,r);j++)step(x0+j*10,j+20,T-j*10);if(T>r)for(let j=0;j*10<=l;j++)step(x0-j*10,20-j%20,T-r-l+j*10)}};
 // The two figures; off = way walked, in pixels.
-const fig=off=>{off0=off;A=B.slice();N=N0.slice();const go=off!=null,wk=off||0,M=new Map(),put=(x,y,i)=>{if(x>=0&&y>=0&&x<WW&&y<H)M.set(y*WW+x,i)};
-glow(N,304+13+wk,FY-14,37,1);[[KR,304,0,5,[-4,2]],[NK,349,1,3,[-2,4]]].forEach(([S,x0,p,h,ft])=>{const x=x0+wk,ph=wk/5+p*.6,up=go&&Math.sin(ph*2)>0?1:0;
+const fig=(off,T=0,r=1e4,l=0)=>{off0=[off,T,r,l];A=B.slice();N=N0.slice();const go=off!=null,wk=off||0,M=new Map(),put=(x,y,i)=>{if(x>=0&&y>=0&&x<WW&&y<H)M.set(y*WW+x,i)};
+glow(N,304+13+wk,FY-14,37,1);track(T,r,l);[[KR,304,0,5,[-4,2]],[NK,349,1,3,[-2,4]]].forEach(([S,x0,p,h,ft])=>{const x=x0+wk,ph=wk/5+p*.6,up=go&&Math.sin(ph*2)>0?1:0;
 ft.forEach((f,j)=>{const s=Math.sin(ph+j*Math.PI),dx=go?Math.round(s*2.4):0,ly=go&&Math.cos(ph+j*Math.PI)>.4?1:0;for(let b=0;b<h;b++)for(let a=0;a<(b>h-3?6:4);a++)put(x+f+dx+a,FY-1-b*1-ly+0,FIG+20)});
 S.forEach((r,y)=>{for(let a=0;a<r.length;a++){const c=r[a];if(c!=='.')put(x+a-30,FY-64+y-up,c==='w'?FL+(a+y)%4:FIG+c.charCodeAt(0)-97)}})});
 for(const q of M.keys())for(const d of [-1,1,-WW,WW]){const k=q+d;if(k>=0&&k<WW*H&&!M.has(k)&&k<(FY+1)*WW){A[k]=N[k]=OUT}}for(const [q,i] of M)A[q]=N[q]=i};
 // Cycles: start, length, steps per second, 1 = blended.
-const C=[[STAR,6,1.6,1],[LAMP,4,2.3,1],[LGT,6,1.2,1],[WAT,12,6,1],[WWA,12,6,1],[GLI,8,2.4,1],[FL,4,7,1],[S1,36,-17,0],[S2,28,-9,0],[SM,8,-5,0]],Q=PD.map(()=>[0,0,0,0]),QN=PD.map(()=>[0,0,0,0]),lv=new Float32Array(NW),del=new Float32Array(NW);
+const C=[[STAR,6,1.6,1],[LAMP,4,2.3,1],[LGT,6,1.2,1],[WAT,12,6,1],[WWA,12,6,1],[GLI,8,2.4,1],[FL,4,7,1],[S1,36,-17,0],[S2,28,-9,0],...Array.from({length:12},(_,i)=>[SM+i*12,12,5,0])],Q=PD.map(()=>[0,0,0,0]),QN=PD.map(()=>[0,0,0,0]),lv=new Float32Array(NW),del=new Float32Array(NW);
 let m=0,dark=false,lit=0,t=0,ready=false;
 const cyc=(P,T)=>{P.forEach((p,i)=>{if(i<WIN)for(let c=0;c<4;c++)T[i][c]=p[c]});for(const [s,n,v,bl] of C){const o=((t*v)%n+n)%n,k=Math.floor(o),r=o-k;for(let i=0;i<n;i++){const a=P[s+(i+k)%n],b=P[s+(i+k+1)%n];for(let c=0;c<4;c++)T[s+i][c]=bl?a[c]+(b[c]-a[c])*r:a[c]}}
 const f=.05*Math.sin(t*5.3)+.03*Math.sin(t*12.7);if(P===PN)for(const [s,l] of [[LS,8],[LH,6]])for(let i=0;i<l;i++)for(let c=0;c<3;c++)T[s+i][c]=Math.min(255,P[s+i][c]*(1+f*(1-i/l)));
@@ -766,9 +782,9 @@ cx.putImageData(img,0,0)};
 const goal=k=>k<(lit>99?nw:dark?Math.min(nw,lit+7):Math.min(5,Math.ceil(lit/5)));
 const jump=()=>{m=dark?1:0;ORD.forEach((w,k)=>{lv[w]=goal(k)?1:0;del[w]=0})};
 return{cv,get W(){return W},get vx(){return vx},get nw(){return nw||NW},
-size(){const w=box.clientWidth,h=box.clientHeight;if(!w||!h)return;const s=w<1180?2:Math.max(w<1900?3:4,Math.ceil(w/WW)),a=Math.ceil(w/s),b=Math.ceil(h/s);if(a===W&&b===H)return;const nh=b!==H;W=a;H=b;vx=Math.max(0,Math.min(WW-W,Math.round(326-W/2)));cv.width=W;cv.height=H;cv.style.width=W*s+'px';cv.style.height=H*s+'px';img=cx.createImageData(W,H);if(nh){build();ct='';clock();fig(off0)}const f=!ready;ready=true;if(f)jump();paint()},
+size(){const w=box.clientWidth,h=box.clientHeight;if(!w||!h)return;const s=w<1180?2:Math.max(w<1900?3:4,Math.ceil(w/WW)),a=Math.ceil(w/s),b=Math.ceil(h/s);if(a===W&&b===H)return;const nh=b!==H;W=a;H=b;vx=Math.max(0,Math.min(WW-W,Math.round(326-W/2)));cv.width=W;cv.height=H;cv.style.width=W*s+'px';cv.style.height=H*s+'px';img=cx.createImageData(W,H);if(nh){build();ct='';clock();fig(...off0)}const f=!ready;ready=true;if(f)jump();paint()},
 light(n,now){lit=n;if(now)jump();else ORD.forEach((w,k)=>{if(goal(k)!==lv[w]>.5)del[w]=(k%12)*.12});paint()},
-mode(d,now){dark=d;this.light(lit,now)},walk(off){fig(off)},clock(){if(clock()){fig(off0);paint()}},
+mode(d,now){dark=d;this.light(lit,now)},walk(...a){fig(...a)},clock(){if(clock()){fig(...off0);paint()}},
 step(dt,run){if(run)t+=dt;let ch=run;const g=dark?1:0;if(m!==g){m=Math.abs(g-m)<dt?g:m+Math.sign(g-m)*dt;ch=true}ORD.forEach((w,k)=>{const z=goal(k)?1:0;if(lv[w]!==z){ch=true;if(del[w]>0)del[w]-=dt;else lv[w]=z>lv[w]?Math.min(1,lv[w]+dt*4):Math.max(0,lv[w]-dt*4)}});if(ch)paint()}}})();
 {const calm=matchMedia('(prefers-reduced-motion: reduce)').matches,h1=document.querySelector('.top h1'),now=new Date(),dec=now.getMonth()===11;
 const live=document.createElement('div');live.className='nw';live.setAttribute('role','status');document.body.appendChild(live);let tt=0;
@@ -791,7 +807,7 @@ let n=0,nt=0;
 h1.addEventListener('click',()=>{clearTimeout(nt);nt=setTimeout(()=>{n=0},900);if(++n<3)return;n=0;say('Lasst uns froh und munter sein!');if(way>=0)return;DORF.light(999,ruhe.matches);if(ruhe.matches){setTimeout(()=>DORF.light(lit,true),6000);return}way=0});
 // 20 pictures a second are enough for pixel art. The walk leaves on the right and comes back from the left.
 let lt=0;const tick=ms=>{requestAnimationFrame(tick);if(ms-lt<48)return;const dt=Math.min(.1,(ms-lt)/1000);lt=ms;if(!seen||ruhe.matches)return;
-  if(way>=0){way+=dt*26;const r=DORF.vx+DORF.W-270,l=390-DORF.vx;if(way>=r+l){way=-1;DORF.walk();DORF.light(lit)}else DORF.walk(Math.round(way<r?way:way-r-l))}
+  if(way>=0){way+=dt*26;const r=DORF.vx+DORF.W-270,l=390-DORF.vx;if(way>=r+l){way=-1;DORF.walk();DORF.light(lit)}else DORF.walk(Math.round(way<r?way:way-r-l),way,r,l)}
   DORF.step(dt,!sv||way>=0)};requestAnimationFrame(tick);
 // Konami code (arrow keys, then B A): snow over the whole page for 14 s.
 const K=['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','b','a'];let k=0;
