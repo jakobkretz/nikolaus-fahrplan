@@ -688,7 +688,7 @@ const WIN=PD.length,NW=60,WON=['#ffd873','#ffcb5c','#f7b945','#ffcf66','#ffdd80'
 // Nikolaus and Knecht Ruprecht: 64 px wide, letters = colour from FIG, w = lantern glass, . = transparent; feet are drawn in fig().
 const SPR=['//////////////31.3m/28.7m/27.m2s6m/26.m2s2ms3to/25.m2s2mo6t/25.ms3mtj2rj.s/25.ms2mst2iui.n/24.ms3mst6i/24.ms3mstj3r/24.m2s2mst6r/24.m2s3mtmnrn2r/24.m2s3mtmnrn2r/24.6mtonrn2r/25.5msonrnr/23.qfo4sr4nr/20.3qpq2om2onr2nrm/18.3q3pt2os2os2rnrso/17.2qh2php3os2osn2rnmo/16.2qh5p3os2o2smn2ms/15.2qh2ph3post5os4m/15.qh2p2h3pom2om3s7m/14.2q8p4o12mop2j/14.qh2ph5p2mos12mop2j/13.2qh7pomtos12mt4j/13.2q3ph4pom3t11mst.jh/13.2q3ph4p2nopt9m3.t2.2h/13.2q2p4q2p2nm2p9m4.5u/13.qh2pt3optmom2qb4m2ots4.s3gs/13.2q2pq3optmoth4qtpqtom4.r3wr/13.2q2pt3qpo3nm2q2sqto3m4.r3wr/13.2q4ph2po3nmsq2m2ot3m4.r3wr/13.2qh4p2hm3n2mq2mosts2m4.r3wr/14.2q6pm3n2mo2momo3m4.r3wr/14.3qh4p4n5m3ot3m3.r3wr/15.7q4n5mstms3m3.m3om/17.4qm4n3mnm2s5m3.5u/22.4n5ms6m/22.4n5ms3mn2m/21.4n4mnms6m/21.4n4mnms3mn2m/21.4n5m2s6m/21.4n5m2smn4m/21.4n5m2s6m/21.4n13m/21.tsmotosotomst2o2t/22.15t//////','///30.2g/29.ghp/29.hahc/28.2bapah/27.gb2apah/27.hb2apac/27.hbcp2fhg11.4g/26.g2b2ap2ap9.2g2p3g/26.h2b2ap2ah8.2gp4.2g/26.h2b2ap2ah8.gp2.2g.2g/26.h2b2ap2ah8.g2.2g2.2g/26.h2b2ahcah8.g2.2g2.2g/26.2haca2h2p8.gh2.4g/26.pgp5g9.gp/26.b4j2k10.2g/26.bj3iu2i9.2g/25.b2j7i8.2h/25.b2k3i3k9.2h/25.o3k3dk2d8.gp/25.o6k2dk8.gp/24.bo2kd6k8.gp/24.hp2k3dk2dk8.gp/24.bt2kdkdk2dja7.gp/24.ajdkdkdk2dj2a6.gp/23.3aek3dkdkc3a5.gp/22.4ac2k4dk5a4.gp/22.5aekdldkdc5a3.gp/21.b5ap2kdlkip5a3.gp/21.ac4ag3kdkapc5a2.gp/20.bcab2ahid2kdkcpc5a2.gp/20.bca2bahidj2kd2cp6a.gp/20.aca3bg2dajkdcag7aji/19.baca3bp2d2a2jp3q5ajkdk/19.baca4bed2ab4hq5alkdk/19.baca5be2aqa2baqab2ac2ij/19.bca8bipejpaq4a2.gp/18.2bca8bdj2dpb5a2.gp/18.2bc3a6bdfkdhbhq3a2.gp/18.2bc3ahpj2obi2jobahq3a2.gp/18.2bc3ape2dj2aj2aqh2paba2.gp/18.bac3ag3di2aiji2pejaba2.gp/18.bacbabg2dli2al2d2aig4a.gp/17.2b2ab2ag2dlj2al2dcajgab2a.gp/17.2b2abahi2dlj2al2dcajgc3a.gp/17.2b2abahi2dljcal2d2cpgc3a.gp/17.2bc3ahi2dljpcl2dchpic3a.gp/17.2bc3apl2dejacl2djcpih3a.gp/16.3bc3ape2dljacl2djaclp3a.gp/16.3bc3age2dljhpl2dj2hlp3a.gp/16.3b3abp3dldejl2dl2edp3a.gp/16.3b3abp3dlejel2dededpaba.gp/16.3b4ag3dl3dl5dlgaba.gp/16.3b4ag7dl5deg3a.gp/16.3b4aj7dl5dlg3a.gp/15.4b3ahj7dl5dlgab2agp/15.4babahj2dl4dl3dldlgcb2agp/15.4babahi2dl4dl3dl2dgcb2agp/15.4babahj2dl8de2dgc3agp/15.h3b3a2p14dic3agp/15.2g2p3cg2pi2.2d2.2d3.di.a2.gp/22.g20.gp/43.2p/'],UNP=s=>s.split('/').map(r=>r.replace(/(\d+)(.)/g,(m,n,c)=>c.repeat(n))),KR=UNP(SPR[0]),NK=UNP(SPR[1]);
 const B4=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5],bay=(x,y)=>(B4[(y&3)*4+(x&3)]+.5)/16;
-let H=0,W=0,G=0,FY=0,vx=0,B,N0,A,N,O,F,nw=0,kw=0,ORD=[],img;
+let H=0,W=0,G=0,FY=0,vx=0,B,N0,A,N,O,F,nw=0,kw=0,FLK=[],ORD=[],img;
 const build=()=>{let sd=7;const rnd=()=>(sd=sd*16807%2147483647)/2147483647;G=H-24;FY=H-10;B=new Uint16Array(WW*H);O=new Uint16Array(WW*H);nw=0;const smk=[];
 const set=(x,y,i)=>{x|=0;y|=0;if(x>=0&&y>=0&&x<WW&&y<H)B[y*WW+x]=i},R=(x,y,w,h,i)=>{for(let b=y;b<y+h;b++)for(let a=x;a<x+w;a++)set(a,b,i)};
 const bank=x=>G+Math.round(1.6*Math.sin(x/31)+1.2*Math.sin(x/13+2)),ufer=x=>H-7+Math.round(Math.sin(x/23+1)+.8*Math.sin(x/9));
@@ -748,8 +748,8 @@ const lamps=[84,204,440,540].map(x=>{R(x,G-14,1,19,OUT);R(x-1,G+4,3,1,OUT);R(x-1
 if(cv.dataset.tag6)[[246,1],[251,2],[256,3]].forEach(([x,c])=>{R(x,G+3,3,5,DK+c);R(x,G+6,4,2,DK+c);R(x,G+2,3,1,DK+4);set(x+1,G+1,DK+5)});
 smk.forEach(([sx,sy],s)=>{for(let u=0;u<46&&sy+1-u>=0;u++){const y=sy+1-u,c=sx+Math.round(u*u*.007+1.6*Math.sin(u/7+s*2)*Math.min(1,u/12)),hw=1+u*.11;
 for(let a=-Math.ceil(hw);a<=hw;a++){const n=Math.abs(a)/(hw+.3),q=bay(c+a,y);if(n>1||q<(u-32)/14)continue;O[y*WW+c+a]=SM+Math.max(0,Math.min(3,Math.floor(u/11+q-.5)))*36+(u<5||n<.45?0:n<.8?12:24)+((y-Math.round(3.5*n*n)+s*5)%12+12)%12}}});
-// Snow: every lane is a fixed track, one lit number runs down it.
-for(let n=0;n<230;n++){const near=n%3===0,L=near?36:28,x0=rnd()*WW,ph=rnd()*L|0,am=near?3:1.6,f=rnd()*6;for(let y=0;y<(near?H:G+6);y++){const q=y*WW+(Math.round(x0+am*Math.sin(y/11+f)+y*.12)+WW)%WW;if(!O[q])O[q]=(near?S1:S2)+(y+ph)%L}}
+// Snow: every lane is a fixed track, one lit number runs down it. FLK lists place and number of every point, so that lanes may cross.
+FLK=[];for(let n=0;n<230;n++){const near=n%3===0,L=near?36:28,x0=rnd()*WW,ph=rnd()*L|0,am=near?3:1.6,f=rnd()*6;for(let y=0;y<(near?H:G+6);y++){FLK.push(y*WW+(Math.round(x0+am*Math.sin(y/11+f)+y*.12)+WW)%WW,(near?S1:S2)+(y+ph)%L)}}
 N0=B.slice();lamps.forEach(([x,y])=>glow(N0,x,y,24,.8));[...lamps.map(l=>l[0]),412,419,426,397].forEach((c,j)=>{for(let y=H-8;y<H;y++)for(let x=c-3;x<c+4;x++){const q=y*WW+x,i=N0[q];if(i>=WAT&&i<WAT+12&&bay(x,y)>Math.abs(x-c)/5)N0[q]=(j<4?WWA:WK+(j-4)*12)+i-WAT}});
 ORD=[...Array(nw).keys()].map(i=>[(i*29+11)%53+i/99,i]).sort((a,b)=>a[0]-b[0]).map(x=>x[1])};
 // The church clock shows the time of the device: dark short hour hand, brown long minute hand.
@@ -758,20 +758,38 @@ for(let y=-4;y<5;y++)for(let x=-4;x<5;x++){const r=x*x+y*y;if(r<21)put(x,y,r<14?
 // Warm light around a lamp, dark mode only: snow, trees and water get their warm numbers.
 const glow=(T,lx,ly,r,st)=>{for(let y=Math.max(0,ly-r);y<Math.min(H,ly+r);y++)for(let x=Math.max(0,lx-r-9);x<Math.min(WW,lx+r+10);x++){const d=Math.hypot((x-lx)*.82,(y-ly)*(y>ly?1.4:1.25))/r;if(d>1||d>.55&&bay(x,y)<(d-.55)/.45)continue;const q=y*WW+x,i=T[q],k=Math.max(0,Math.min(7,(d+(1-st)*.5)*8+(bay(x,y)-.5)*1.5|0));
 if(i>=SNOW&&i<SNOW+4||i>=GLI&&i<GLI+8)T[q]=LS+k;else if(i>=WK&&i<WK+48){if(bay(x,y)>d)T[q]=WWA+(i-WK)%12}else if(i>=WAT&&i<WAT+12&&bay(x,y)>d)T[q]=WWA+i-WAT;else if((i>=HILL&&i<HILL+2||i>=TR&&i<TR+3)&&d<.75&&bay(x,y)>d*1.2)T[q]=LH+Math.min(5,k)}};
-// Footprints: made every 10 px on the way T, they fade evenly over 150 px as the snow covers them. The way leads r px to the
-// right, out of the picture, then l px from the left back to the start; standing still means T=0, the trail comes from the left.
+// Steps: foot j (0 = far, 1 = near) of a figure lands for the k-th time when the way is P and stays there for 13 px, then it swings
+// to its next place; a stride is 24 px. k=0 is the place for standing still. The two figures step with opposite feet. Boots and prints both use this.
+const FEET=[[304,0,[-7,2]],[349,1,[5,-4]]],plant=([x0,p,ft],j,k)=>{const P=k*24-(j===p?12:0);return[P,x0+(k?Math.round((ft[0]+ft[1])/2+P+5):ft[j])]};
+// Footprints fade evenly over 150 px of the way T, as the snow covers them. The way leads r px to the right, out of the picture,
+// then l px from the left back to the start; standing still means T=0, the trail comes from the left.
 // Fading means stepping through the eight numbers of the snow tone below, in lantern light through the darker glow numbers.
-const track=(T,r,l)=>{const step=(x,j,age)=>{const z=age<0?-1:Math.ceil(8*Math.min(1,age/8+.3)*Math.max(0,1-age/150)**1.2)-1;if(z<0)return;const y=FY-1-(j&1)*2;
-for(let a=0;a<5;a++)for(let b=0;b<2;b++){const q=(y-b)*WW+x+a-2,i=B[q],k=N[q],g=i>=GLI&&i<GLI+8?3:i-SNOW;if(a===1||x+a<2||x+a-2>=WW||g<0||g>3||A[q]>=FT&&A[q]<FT+32&&(A[q]-FT)%8>=z)continue; // heel, gap, sole
+const track=(T,r,l)=>{const step=(x,j,age)=>{const z=age<0?-1:Math.ceil(8*Math.max(0,1-age/150)**1.2)-1;if(z<0)return;const y=FY-2+j;
+for(let a=0;a<6;a++)for(let b=0;b<2;b++){const X=x+a,q=(y-b)*WW+X,i=B[q],k=N[q],g=i>=GLI&&i<GLI+8?3:i-SNOW;if(a===2||X<0||X>=WW||g<0||g>3||A[q]>=FT&&A[q]<FT+32&&(A[q]-FT)%8>=z)continue; // heel, gap, sole
 A[q]=FT+g*8+z;N[q]=k>=LS&&k<LS+8?Math.min(LS+7,k+(z>>1)):A[q]}};
-for(const x0 of [304,349]){for(let j=-15;j*10<=Math.min(T,r);j++)step(x0+j*10,j+20,T-j*10);if(T>r)for(let j=0;j*10<=l;j++)step(x0-j*10,20-j%20,T-r-l+j*10)}};
+for(const f of FEET)for(let j=0;j<2;j++){for(let k=-8,e=Math.min(T,r);;k++){const [P,x]=plant(f,j,k);if(P>e)break;step(x,j,T-P)}
+if(T>r)for(let k=Math.ceil(-l/24);;k++){const [P,x]=plant(f,j,k);if(P>T-r-l)break;step(x,j,T-r-l-P)}}};
+// Moving parts, always whole pixels: the wind (time t) and the stride (way wk, 24 px) sway cloak and beard, the lantern swings from the hand,
+// the sack bounces, the chest breathes, the eyes blink. The staff stands still in the snow for 8 px of a stride, then it is lifted forward.
+const pose=(S,n,wk,dot)=>{const w=wk*Math.PI/12+n*Math.PI,rp=Math.min(1,Math.abs(wk)/12),tt=t+n*1.9,wind=.6*Math.sin(tt*1.1)+.4*Math.sin(tt*2.3+1),br=!rp&&Math.sin(tt*1.5)>.2?1:0,shut=((tt+1)%4.3)<.16,hw=n?43:38;
+const beard=Math.round(.7*wind+.8*rp*Math.sin(w-1)),sack=rp?Math.round(.8*rp*Math.sin(2*w-1.2)):0,lean=rp>.5?1:0;
+const at=(a,y)=>{const c=S[y]&&S[y][a]||'.';return c==='.'||a>=hw&&(n||y<50)?'.':c==='u'&&y<25&&shut?'j':c};
+for(let y=-1;y<64;y++){const sy=y<38?y+br:y,k=Math.max(0,(y-40)/20);for(let a=8;a<56;a++){let d=0,c;
+if(y>42)d=k**1.2*((1+(30-a)/40)*(1.3*wind*Math.sin(tt*1.7-y*.12+a*.09)+rp*(1.5*Math.sin(w-y*.09+a*.07)-.7)));else if(y<30)d=lean;
+if(y>22&&y<34&&a>(n?26:29)&&a<(n?37:40))d+=beard*Math.min(1,(y-20)/8);
+if(!n&&a<23&&y>27&&y<51){c=at(a,sy-sack);if(c==='.'&&y>48)c=at(a,y)}else c=at(a-Math.round(d),sy);if(c!=='.')dot(a,y,c)}}
+// In front: hand with staff or lantern
+const q=((wk+12)%24+24)%24-12,pl=Math.abs(q)<=4,foot=pl?-q:-4*Math.sign(q)*Math.cos((Math.abs(q)-4)/8*Math.PI/2),dy=n?(rp&&!pl?1:0):br+(rp&&Math.sin(2*w)>.3?1:0),sw=1.3*wind+2.4*rp*Math.sin(w-.6);
+for(let y=0;y<65;y++)for(let a=hw;a<56;a++){const c=S[y]&&S[y][a]||'.';if(c==='.'||!n&&y>49)continue;dot(a+Math.round(n?foot*(y-35)/29:Math.max(0,y-38)/11*sw),y-dy,c)}};
 // The two figures; off = way walked, in pixels. BOOT is one boot from top to sole, the robe hides the upper rows. Walking, the
 // foot swings one pixel above the snow, lands with the toe up and leaves with the heel up.
 const BOOT=UNP('unm/unm/unm/unmm/unnmm/unnnmo/6u');
 const fig=(off,T=0,r=1e4,l=0)=>{off0=[off,T,r,l];A=B.slice();N=N0.slice();const go=off!=null,wk=off||0,M=new Map(),put=(x,y,i)=>{if(x>=0&&y>=0&&x<WW&&y<H)M.set(y*WW+x,i)};
-glow(N,304+13+wk,FY-14,37,1);track(T,r,l);[[KR,304,0,7,[-5,2]],[NK,349,1,3,[-2,4]]].forEach(([S,x0,p,h,ft])=>{const x=x0+wk,ph=wk/5+p*.6,up=go&&Math.sin(ph*2)>0?1:0;
-ft.forEach((f,j)=>{const s=Math.sin(ph+j*Math.PI),dx=go?Math.round(s*2.4):0,ly=go&&Math.cos(ph+j*Math.PI)>.4?1:0;for(let b=h-1;b>=0;b--)[...BOOT[6-b]].forEach((c,a)=>put(x+f+dx+a,FY-1-b-(ly||go&&(s>.7&&a>3||s<-.7&&a<2)?1:0),FIG+c.charCodeAt(0)-97))});
-S.forEach((r,y)=>{for(let a=0;a<r.length;a++){const c=r[a];if(c!=='.')put(x+a-30,FY-64+y-up,c==='w'?FL+(a+y)%4:FIG+c.charCodeAt(0)-97)}})});
+glow(N,304+13+wk,FY-14,37,1);track(T,r,l);[[KR,7],[NK,3]].forEach(([S,h],n)=>{const f=FEET[n],x=f[0]+wk;let up=0;
+for(let j=0;j<2;j++){const k=go?Math.floor((wk+(j===f[1]?12:0))/24):0,[P,x1]=plant(f,j,k),[P2,x2]=plant(f,j,k+1),lift=P+13;let X=x1,ly=0,toe=0,heel=0;
+if(go&&wk>lift){const u=(wk-lift)/(P2-lift);X=Math.round(x1+(x2-x1)*u*u*(3-2*u));ly=1;if(u>.2&&u<.8)up=1}else if(go){toe=wk-P<2&&(k||wk<0)?1:0;heel=lift-wk<3&&(k||wk>0)?1:0}
+for(let b=h-1;b>=0;b--)[...BOOT[6-b]].forEach((c,a)=>put(X+a,FY-2+j-b-(ly||toe&&a>3||heel&&a<2?1:0),FIG+c.charCodeAt(0)-97))}
+pose(S,n,wk,(a,y,c)=>put(x+a-30,FY-64+y-up,c==='w'?FL+(a+y)%4:FIG+c.charCodeAt(0)-97))});
 for(const q of M.keys())for(const d of [-1,1,-WW,WW]){const k=q+d;if(k>=0&&k<WW*H&&!M.has(k)&&k<(FY+1)*WW){A[k]=N[k]=OUT}}for(const [q,i] of M)A[q]=N[q]=i};
 // Cycles: start, length, steps per second, 1 = blended.
 const C=[[STAR,6,1.6,1],[LAMP,4,2.3,1],[LGT,6,1.2,1],[WAT,12,6,1],[WWA,12,6,1],[GLI,8,2.4,1],[FL,4,7,1],[S1,36,-17,0],[S2,28,-9,0],...Array.from({length:12},(_,i)=>[SM+i*12,12,5,0])],Q=PD.map(()=>[0,0,0,0]),QN=PD.map(()=>[0,0,0,0]),lv=new Float32Array(NW),del=new Float32Array(NW);
@@ -782,6 +800,7 @@ for(let i=0;i<48;i++)for(let c=0;c<3;c++){const a=T[WAT+i%12][c];T[WK+i][c]=P===
 for(let w=0;w<nw;w++)for(let i=0;i<6;i++){const o=(t*(2+w%3)+i+w)%6,a=WON[o|0],b=WON[((o|0)+1)%6],p=P[WIN+w*6+i];for(let c=0;c<4;c++)T[WIN+w*6+i][c]=p[c]+(a[c]+(b[c]-a[c])*(o%1)-p[c])*lv[w]}};
 const paint=()=>{if(!ready)return;if(m<1)cyc(PD,Q);if(m>0)cyc(PN,QN);const D=img.data;let e=0;
 for(let y=0;y<H;y++)for(let x=0;x<W;x++,e+=4){const q=y*WW+x+vx,o=O[q];let a,b;if(m<1)a=o&&Q[o][3]?Q[o]:Q[A[q]];if(m>0)b=o&&QN[o][3]?QN[o]:QN[N[q]];if(m===0||m===1){a=a||b;D[e]=a[0];D[e+1]=a[1];D[e+2]=a[2]}else for(let c=0;c<3;c++)D[e+c]=a[c]+(b[c]-a[c])*m;D[e+3]=255}
+for(let i=0;i<FLK.length;i+=2){const q=FLK[i],x=q%WW-vx,a=Q[FLK[i+1]],b=QN[FLK[i+1]];if(x<0||x>=W||!(m<1?a:b)[3])continue;const o=((q/WW|0)*W+x)*4;for(let c=0;c<3;c++)D[o+c]=m===0?a[c]:m===1?b[c]:a[c]+(b[c]-a[c])*m}
 cx.putImageData(img,0,0)};
 // How many windows are lit: a few by day, seven more than lit at night (30 of 31 on 23 December), all of them above 99.
 const goal=k=>k<(lit>99?nw:dark?Math.min(nw,lit+7):Math.min(5,Math.ceil(lit/5)));
@@ -790,7 +809,7 @@ return{cv,get W(){return W},get vx(){return vx},get nw(){return nw||NW},
 size(){const w=box.clientWidth,h=box.clientHeight;if(!w||!h)return;const s=w<1180?2:Math.max(w<1900?3:4,Math.ceil(w/WW)),a=Math.ceil(w/s),b=Math.ceil(h/s);if(a===W&&b===H)return;const nh=b!==H;W=a;H=b;vx=Math.max(0,Math.min(WW-W,Math.round(326-W/2)));cv.width=W;cv.height=H;cv.style.width=W*s+'px';cv.style.height=H*s+'px';img=cx.createImageData(W,H);if(nh){build();ct='';clock();fig(...off0)}const f=!ready;ready=true;if(f)jump();paint()},
 light(n,now){lit=n;if(now)jump();else ORD.forEach((w,k)=>{if(goal(k)!==lv[w]>.5)del[w]=(k%12)*.12});paint()},
 mode(d,now){dark=d;this.light(lit,now)},walk(...a){fig(...a)},clock(){if(clock()){fig(...off0);paint()}},
-step(dt,run){if(run)t+=dt;let ch=run;const g=dark?1:0;if(m!==g){m=Math.abs(g-m)<dt?g:m+Math.sign(g-m)*dt;ch=true}ORD.forEach((w,k)=>{const z=goal(k)?1:0;if(lv[w]!==z){ch=true;if(del[w]>0)del[w]-=dt;else lv[w]=z>lv[w]?Math.min(1,lv[w]+dt*4):Math.max(0,lv[w]-dt*4)}});if(ch)paint()}}})();
+step(dt,run){if(run){t+=dt;if(B&&off0[0]==null)fig()}let ch=run;const g=dark?1:0;if(m!==g){m=Math.abs(g-m)<dt?g:m+Math.sign(g-m)*dt;ch=true}ORD.forEach((w,k)=>{const z=goal(k)?1:0;if(lv[w]!==z){ch=true;if(del[w]>0)del[w]-=dt;else lv[w]=z>lv[w]?Math.min(1,lv[w]+dt*4):Math.max(0,lv[w]-dt*4)}});if(ch)paint()}}})();
 {const calm=matchMedia('(prefers-reduced-motion: reduce)').matches,h1=document.querySelector('.top h1'),now=new Date(),dec=now.getMonth()===11;
 const live=document.createElement('div');live.className='nw';live.setAttribute('role','status');document.body.appendChild(live);let tt=0;
 document.addEventListener('hinweis',e=>say(e.detail));
