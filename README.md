@@ -75,7 +75,7 @@ Alle Bilder zeigen eine Beispiel-Tour in Idstein (Taunus): echte Karte und Stra�
   - Eine neue Tour übernimmt auf Wunsch Teams und Einstellungen (voreingestellt) sowie Familien (nicht voreingestellt) aus der gerade geöffneten Tour.
   - Bearbeiten zwei Leute dieselbe Tour gleichzeitig, wird nichts still überschrieben. Die App meldet den Konflikt und bietet „Aktuellen Stand laden“ an. Die eigenen, noch nicht gespeicherten Änderungen gehen dabei verloren und müssen neu eingetragen werden.
 - **Bedienung:** am Handy und am Rechner, hell und dunkel, auch mit der Tastatur. Die Routenliste enthält alles, was die Karte zeigt.
-- **Weihnachtlich:** Im Kopf stehen Nikolaus und Knecht Ruprecht in einem verschneiten Pixel-Dorf, bei hellem Design am Tag, bei dunklem in der Nacht. Dann leuchten mehr Fenster, Straßenlampen, der Christbaum und Ruprechts Laterne. Im Dezember leuchtet jede Nacht ein Fenster mehr, wie im Adventskalender; tagsüber sind nur wenige an. Die Kirchturmuhr zeigt immer die aktuelle Uhrzeit, und die beiden hinterlassen Fußspuren im Schnee, die langsam verblassen. Mäntel, Bärte und Laterne bewegen sich im Wind. „Bild anhalten“ stoppt die Bewegung. Dazu gibt es ein paar versteckte Überraschungen (Tipp: dreimal auf den Titel klicken). Wer am Gerät „Bewegung reduzieren“ eingestellt hat, sieht keine Animationen.
+- **Weihnachtlich:** Im Kopf stehen Nikolaus und Knecht Ruprecht in einem verschneiten Pixel-Dorf, bei hellem Design am Tag, bei dunklem in der Nacht. Dann leuchten mehr Fenster, Straßenlampen, der Christbaum und Ruprechts Laterne. Im Dezember leuchtet jede Nacht ein Fenster mehr, wie im Adventskalender; tagsüber sind nur wenige an. Die Kirchturmuhr zeigt immer die aktuelle Uhrzeit, und die beiden hinterlassen Fußspuren im Schnee, die langsam verblassen. Mäntel, Bärte und Laterne bewegen sich im Wind, und beim Gehen schwingt der freie Arm vom Nikolaus mit. „Bild anhalten“ stoppt die Bewegung. Dazu gibt es ein paar versteckte Überraschungen (Tipp: dreimal auf den Titel klicken). Wer am Gerät „Bewegung reduzieren“ eingestellt hat, sieht keine Animationen.
 
 ## Datenschutz
 
@@ -100,6 +100,7 @@ In der App stehen Namen und Adressen von Familien mit Kindern. Deshalb:
 Im Tab **Touren** unter „Backup“:
 
 - **„Backup verschlüsselt herunterladen“** speichert alle Touren als eine mit Passwort verschlüsselte Datei (`.enc`). Der Server gibt Backups nur an die App heraus, die sie vor dem Speichern verschlüsselt.
+- **Erinnerung:** Dort steht auch, wann das letzte Backup war und ob sich seitdem etwas geändert hat. Ist es über eine Woche alt und es gab Änderungen, erscheint ein kleines Quadrat am Tab „Touren“. Die App merkt sich dafür nur den Zeitpunkt. Ob die Datei wirklich auf dem Gerät liegt, kann sie nicht prüfen.
 - **„Backup einspielen“** stellt sie wieder her und ersetzt dabei den aktuellen Stand. Ohne das Backup-Passwort lässt sich ein Backup nicht wiederherstellen. Es ist ein anderes Passwort als das für den Zugang zur App.
 
 Alternativ lässt sich der ganze Datenordner kopieren. Weil die Datenbank im WAL-Modus läuft, den Container dafür kurz anhalten:

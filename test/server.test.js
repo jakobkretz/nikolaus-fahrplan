@@ -207,6 +207,53 @@ test('backup only by POST from the page, and restore brings everything back', as
   assert.equal((await send('POST', '/api/restore', { app: 'etwas anderes', tours: [] })).status, 400);
 });
 
+test('backup reminder: due only for real families, changed since a backup older than a week', async () => {
+  const day = 864e5, now = Date.now();
+  const ins = (db, name, data, at) => db.prepare('INSERT INTO tours (name, date, data, created, updated) VALUES (?, ?, ?, ?, ?)').run(name, '', JSON.stringify(data), at, at);
+  const old = await startServer(dir => {
+    const db = new DatabaseSync(path.join(dir, 'nikolaus.db'));
+    db.exec('CREATE TABLE tours (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, date TEXT, data TEXT NOT NULL, created INTEGER NOT NULL, updated INTEGER NOT NULL)');
+    ins(db, 'Beispiel', { sample: true, fams: [{ id: 'a' }] }, now - 30 * day); ins(db, 'Leer', { fams: [] }, now - 30 * day);
+    db.close();
+  });
+  const call = async (method, url, body) => { const r = await fetch(old.base + url, { method, headers: { ...JSON_HDR, Authorization: AUTH }, body: body && JSON.stringify(body) }); return { status: r.status, body: await r.json() }; };
+  const status = async () => (await call('GET', '/api/backup/status')).body;
+  assert.deepEqual(await status(), { last: null, changed: false, due: false }, 'sample and empty tours need no backup');
+
+  const { body: { id } } = await call('POST', '/api/tours', { name: 'Echt', data: { fams: [{ id: 'f1' }] } });
+  assert.deepEqual(await status(), { last: null, changed: true, due: false }, 'a new tour gets a week');
+  // Fetching alone does not count: encrypting or saving may still fail.
+  const backup = (await call('POST', '/api/backup', {})).body;
+  assert.equal((await status()).last, null);
+
+  const weekOld = new Date(now - 8 * day).toISOString();
+  assert.deepEqual((await call('PUT', '/api/backup', { exported: weekOld })).body, { last: now - 8 * day, changed: true, due: true });
+  await new Promise(r => setTimeout(r, 5));
+  const done = (await call('PUT', '/api/backup', { exported: new Date().toISOString() })).body;
+  assert.equal(done.changed, false); assert.equal(done.due, false);
+  assert.equal((await call('PUT', '/api/backup', { exported: weekOld })).body.last, done.last, 'an older report never moves it back');
+  assert.ok((await call('PUT', '/api/backup', { exported: '2999-01-01T00:00:00Z' })).body.last <= Date.now(), 'never in the future');
+  for (const exported of [undefined, 5, 'gestern']) assert.equal((await call('PUT', '/api/backup', { exported })).status, 400);
+  await new Promise(r => setTimeout(r, 5));
+  await call('PUT', `/api/tours/${id}/remarks/f1`, { text: 'Hund' });
+  assert.equal((await status()).changed, true, 'a remark is a change');
+  // Whatever the backup still contains but the app no longer does is a change as well.
+  const saved = async () => { await new Promise(r => setTimeout(r, 5)); const s = (await call('PUT', '/api/backup', { exported: new Date().toISOString() })).body; await new Promise(r => setTimeout(r, 5)); return s.changed; };
+  assert.equal(await saved(), false);
+  await call('PUT', `/api/tours/${id}/remarks/f1`, { text: '' });
+  assert.equal((await status()).changed, true, 'deleting a remark');
+  assert.equal(await saved(), false);
+  await call('PUT', `/api/tours/${id}`, { data: { fams: [] }, base: 0 });
+  assert.equal((await status()).changed, true, 'removing the last family');
+  assert.equal(await saved(), false);
+  await call('DELETE', `/api/tours/${id}`);
+  assert.equal((await status()).changed, true, 'deleting the last real tour');
+
+  assert.equal((await call('POST', '/api/restore', { ...backup, exported: weekOld })).status, 200);
+  assert.equal((await status()).last, now - 8 * day, 'the restored file is now the last backup');
+  assert.equal((await fetch(old.base + '/api/backup/status')).status, 401);
+});
+
 test('deleting a tour removes its remarks and its address lookups, but keeps those another tour needs', async () => {
   const fam = (id, addr) => ({ id, name: 'Familie ' + id, addr, ort: '12345 Testdorf' });
   const a = (await send('POST', '/api/tours', { name: 'A', data: { fams: [fam('a1', 'Gemeinsame Str. 1')] } })).body.id;
