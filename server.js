@@ -48,6 +48,22 @@ setInterval(pruneRoutes, 3600e3).unref();
 if (!db.prepare('PRAGMA table_info(tours)').all().some(c => c.name === 'rev')) db.exec('ALTER TABLE tours ADD COLUMN rev INTEGER NOT NULL DEFAULT 0');
 // Remarks after a visit live in their own table, so several phones can write them at once without conflicts.
 db.exec('CREATE TABLE IF NOT EXISTS remarks (tour INTEGER NOT NULL, fam TEXT NOT NULL, text TEXT NOT NULL, updated INTEGER NOT NULL, PRIMARY KEY (tour, fam))');
+// Times in ms, no content: 'backup' = last backup saved, 'deleted' = last time a tour or remark was deleted.
+db.exec('CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v INTEGER NOT NULL)');
+const metaTime = k => db.prepare('SELECT v FROM meta WHERE k = ?').get(k)?.v ?? null;
+const noteTime = (k, at) => db.prepare('INSERT INTO meta (k, v) VALUES (?, ?) ON CONFLICT (k) DO UPDATE SET v = MAX(v, excluded.v)').run(k, at);
+// Reminder: due when something changed since the last backup and that is over a week ago. Without any backup only
+// tours with real families count, and the week starts when the first of them was created. Sample tours never count.
+function backupStatus() {
+  const last = metaTime('backup');
+  const tours = db.prepare('SELECT data, created, updated FROM tours').all().map(t => { let d = null; try { d = JSON.parse(t.data); } catch {} return { ...t, sample: !!d?.sample, fams: Array.isArray(d?.fams) && d.fams.length > 0 }; }).filter(t => !t.sample);
+  const real = tours.filter(t => t.fams);
+  const newest = Math.max(metaTime('deleted') || 0, db.prepare('SELECT MAX(updated) AS at FROM remarks').get().at || 0, ...tours.map(t => t.updated));
+  const changed = last == null ? real.length > 0 : newest > last;
+  return { last, changed, due: changed && Date.now() - (last ?? Math.min(...real.map(t => t.created))) > 7 * 864e5 };
+}
+// Time of a backup as written in the file; null when missing or nonsense, never in the future.
+const backupTime = v => { const t = typeof v === 'string' ? Date.parse(v) : NaN; return t > 0 ? Math.min(t, Date.now()) : null; };
 // Older tours kept remarks inside their data: move them over once and remove them from the data,
 // otherwise a remark deleted later would come back with the next start.
 function migrateRemarks() {
@@ -323,7 +339,7 @@ const handler = async (req, res) => {
       const tour = +rm[1], fam = rm[2], text = String((await readBody(req)).text || '').trim().slice(0, 500);
       if (!db.prepare('SELECT 1 FROM tours WHERE id = ?').get(tour)) return send(res, 404, { error: 'not found' });
       if (text) db.prepare('INSERT OR REPLACE INTO remarks (tour, fam, text, updated) VALUES (?, ?, ?, ?)').run(tour, fam, text, Date.now());
-      else db.prepare('DELETE FROM remarks WHERE tour = ? AND fam = ?').run(tour, fam);
+      else if (db.prepare('DELETE FROM remarks WHERE tour = ? AND fam = ?').run(tour, fam).changes) noteTime('deleted', Date.now());
       return send(res, 200, { ok: true });
     }
     const m = /^\/api\/tours\/(\d+)$/.exec(p);
@@ -345,7 +361,7 @@ const handler = async (req, res) => {
       }
       if (req.method === 'DELETE') {
         db.exec('BEGIN');
-        try { db.prepare('DELETE FROM tours WHERE id = ?').run(id); db.prepare('DELETE FROM remarks WHERE tour = ?').run(id); db.exec('COMMIT'); }
+        try { db.prepare('DELETE FROM tours WHERE id = ?').run(id); db.prepare('DELETE FROM remarks WHERE tour = ?').run(id); noteTime('deleted', Date.now()); db.exec('COMMIT'); }
         catch (e) { db.exec('ROLLBACK'); throw e; }
         db.exec('DELETE FROM routecache'); pruneGeocache(); return send(res, 200, { ok: true });
       }
@@ -356,6 +372,14 @@ const handler = async (req, res) => {
       return send(res, 200, { app: 'nikolaus-fahrplan', version: 1, exported: new Date().toISOString(),
         tours: db.prepare('SELECT * FROM tours ORDER BY id').all(), remarks: db.prepare('SELECT * FROM remarks').all(), geocache: db.prepare('SELECT * FROM geocache').all() });
     }
+    // The page reports a backup only after encrypting it worked; `exported` is the time from the backup itself.
+    if (p === '/api/backup' && req.method === 'PUT') {
+      const at = backupTime((await readBody(req, 1e3))?.exported);
+      if (at == null) return send(res, 400, { error: 'Zeitpunkt fehlt.' });
+      noteTime('backup', at);
+      return send(res, 200, backupStatus());
+    }
+    if (p === '/api/backup/status' && req.method === 'GET') return send(res, 200, backupStatus());
     if (p === '/api/restore' && req.method === 'POST') {
       const b = await readBody(req, 100e6);
       if (b.app !== 'nikolaus-fahrplan' || !Array.isArray(b.tours)) return send(res, 400, { error: 'Das ist keine Sicherung des Nikolaus-Fahrplans.' });
@@ -369,6 +393,10 @@ const handler = async (req, res) => {
         for (const r of b.geocache || []) if (r && typeof r.q === 'string' && typeof r.result === 'string') { try { JSON.parse(r.result); } catch { continue; } g.run(r.q, r.result, +r.at || Date.now()); }
         const rr = db.prepare('INSERT OR REPLACE INTO remarks (tour, fam, text, updated) VALUES (?, ?, ?, ?)');
         for (const r of b.remarks || []) if (Number.isInteger(r.tour) && typeof r.fam === 'string' && typeof r.text === 'string') rr.run(r.tour, r.fam, r.text, +r.updated || Date.now());
+        // From here on the file just restored is the last backup.
+        const at = backupTime(b.exported);
+        db.exec('DELETE FROM meta');
+        if (at != null) noteTime('backup', at);
         db.exec('COMMIT');
       } catch (e) { db.exec('ROLLBACK'); return send(res, 400, { error: 'Die Sicherung ist beschädigt.' }); }
       migrateRemarks(); pruneGeocache();
